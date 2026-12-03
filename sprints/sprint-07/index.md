@@ -256,7 +256,7 @@ console.log("E-mail gerado:", formatarEmailQA("Alexandre"));
 
 📹 **Assista à aula prática e demonstração do Módulo 5:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+[![Módulo 05 (Parte 1): JavaScript para QA — Funções Tradicionais (function)](https://img.youtube.com/vi/zsS9Y-AerAI/maxresdefault.jpg)](https://youtu.be/zsS9Y-AerAI)
 
 ---
 
