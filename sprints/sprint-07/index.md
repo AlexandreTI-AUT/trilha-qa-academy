@@ -206,7 +206,7 @@ while (tentativa <= 3 && !botaoVisivel) {
 
 📹 **Assista à aula prática e demonstração do Módulo 4:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+[![Módulo 04: JavaScript para QA — Estruturas de Repetição (for e while) na Automação](https://img.youtube.com/vi/qd-4xt0R340/maxresdefault.jpg)](https://youtu.be/qd-4xt0R340)
 
 ---
 
