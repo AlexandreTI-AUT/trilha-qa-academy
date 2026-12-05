@@ -361,7 +361,7 @@ executarTesteAPI();
 
 📹 **Assista à aula prática e demonstração do Módulo 7:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 7)_
+[![Módulo 07: JavaScript para QA — JavaScript Assíncrono (Promises, async e await)](https://img.youtube.com/vi/LZZ-moLAKio/maxresdefault.jpg)](https://youtu.be/LZZ-moLAKio)
 
 ---
 
