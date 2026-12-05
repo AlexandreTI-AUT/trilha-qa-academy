@@ -254,9 +254,13 @@ console.log("E-mail gerado:", formatarEmailQA("Alexandre"));
 3. Crie uma **Arrow Function** `calcularTempoMedio(tempoTotalMs, qtdRequisicoes)` que retorne a divisão `tempoTotalMs / qtdRequisicoes`.
 4. Chame ambas as funções com diferentes cenários e imprima os retornos no terminal.
 
-📹 **Assista à aula prática e demonstração do Módulo 5:**
+📹 **Assista à aula prática - Módulo 5 (Parte 1: Funções Tradicionais):**
 <br>
 [![Módulo 05 (Parte 1): JavaScript para QA — Funções Tradicionais (function)](https://img.youtube.com/vi/zsS9Y-AerAI/maxresdefault.jpg)](https://youtu.be/zsS9Y-AerAI)
+
+📹 **Assista à aula prática — Módulo 5 (Parte 2: Arrow Functions):**
+<br>
+[![Módulo 05 (Parte 2): JavaScript para QA — Arrow Functions na Prática](https://img.youtube.com/vi/uXMu2gQEmd8/maxresdefault.jpg)](https://youtu.be/uXMu2gQEmd8)
 
 ---
 
