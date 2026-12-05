@@ -305,7 +305,7 @@ massaUsuarios.forEach((item) => {
 
 📹 **Assista à aula prática e demonstração do Módulo 6:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+[![Módulo 06: JavaScript para QA — Arrays e Objetos (Massas de Dados e JSON)](https://img.youtube.com/vi/-GJwjuN6nu8/maxresdefault.jpg)](https://youtu.be/-GJwjuN6nu8)
 
 ---
 
