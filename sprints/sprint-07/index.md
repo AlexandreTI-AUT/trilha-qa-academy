@@ -365,69 +365,106 @@ executarTesteAPI();
 
 ---
 
-### 🏆 Módulo 8: Projeto Prático — Simulador Assíncrono de Execução de Suíte de Testes (Test Runner QA)
+### 🏆 Módulo 8: Projeto Prático — Validador de Status HTTP com Array em JavaScript
 
-#### Objetivo do Projeto
+📹 **Assista à aula prática e passo a passo do Projeto (Módulo 8):**
 
-Consolidar todos os conceitos aprendidos na **Sprint 07** construindo um **Mini Test Runner em JavaScript/Node.js** que lê uma massa de dados de cenários de teste (Array de Objetos), executa cada cenário de forma assíncrona (`async` / `await`), valida os status codes esperados com funções reutilizáveis e gera um relatório final de execução no terminal — aplicando na prática o fluxo profissional de Git & GitHub aprendido na Sprint 06.
+- **Parte 1 — Criando o Projeto e a Lógica em JavaScript (`validar-rotas.js`):**
+  <br>
+  [![Sprint 07 | Módulo 08 (Parte 1): Projeto Prático JavaScript para QA — Validador de Status HTTP com Array](https://img.youtube.com/vi/fCUsEtXLWCE/maxresdefault.jpg)](https://youtu.be/fCUsEtXLWCE)
 
-#### 📋 Requisitos Obrigatórios de Entrega
+- **Parte 2 — Subindo o Projeto no GitHub, Pull Request e Envio via Issue:**
+  <br>
+  [![Sprint 07 | Módulo 08 (Parte 2): Subindo o Projeto no GitHub e Enviando para Aprovação](https://img.youtube.com/vi/2orL8YyDYIk/maxresdefault.jpg)](https://youtu.be/2orL8YyDYIk)
 
-1. **Repositório no GitHub:** Criar um novo repositório público chamado **`sprint-07-js-test-runner`** inicializado com `README.md` e `.gitignore` (ignorando `node_modules/`, `.env` e `.DS_Store`).
-2. **Fluxo Git Profissional:** Criar uma branch chamada **`feat/test-runner-js`** para desenvolver o projeto e, ao finalizar, abrir um **Pull Request** realizando o **Merge** para a `main`.
-3. **Estrutura de Pastas do Projeto:**
-   ```text
-   sprint-07-js-test-runner/
-   ├── .gitignore
-   ├── README.md
-   ├── src/
-   │   ├── massaDados.js
-   │   ├── validacoes.js
-   │   └── index.js
-   ```
-4. **Regras de Implementação em JavaScript:**
-   - **`src/massaDados.js`:** Exportar um array de objetos contendo no mínimo **5 cenários de teste** de API com `id`, `cenario`, `statusEsperado`, `statusObtido` e `tempoMs`.
-   - **`src/validacoes.js`:** Implementar funções (incluindo _Arrow Functions_) para validar se `statusObtido === statusEsperado` e verificar se o `tempoMs <= 1000` (SLA de performance).
-   - **`src/index.js`:** Criar uma função principal `async` que percorra todos os cenários da suíte usando `await` para simular o tempo de resposta de cada requisição, exiba o log detalhado (`✅ PASS` ou `❌ FAIL`) e imprima o **Resumo Final** (Total executado, Aprovados, Reprovados e Taxa de Sucesso %).
-5. **Documentação no `README.md`:** Explicar o objetivo do projeto, a estrutura de arquivos e o comando de execução (`node src/index.js`).
+---
 
-**Exemplo 8.1: Estrutura base do executor assíncrono (`src/index.js`)**
+#### 🎯 Objetivo do Projeto
 
-```javascript
-const simularRequisicao = (cenario) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const passou = cenario.statusObtido === cenario.statusEsperado;
-      resolve({ ...cenario, passou });
-    }, cenario.tempoMs);
-  });
-};
+Consolidar os fundamentos aprendidos na **Sprint 07** construindo um script simples e prático em JavaScript/Node.js (`validar-rotas.js`) que utiliza uma estrutura muito presente no dia a dia da automação de testes: um **Array (`[]`)** de status HTTP retornados por uma aplicação. Você vai percorrer essa lista automaticamente, validar cada resultado com uma **Arrow Function (`=>`)** e condicionais (`if` / `else`), e aplicar na prática o fluxo profissional de **Git & GitHub** aprendido na Sprint 06.
 
-const executarSuite = async (listaCenarios) => {
-  console.log("🚀 Iniciando execução da Suíte de Testes QA...\n");
-  let aprovados = 0;
-  let reprovados = 0;
+---
 
-  for (const item of listaCenarios) {
-    const resultado = await simularRequisicao(item);
-    if (resultado.passou) {
-      aprovados++;
-      console.log(
-        `✅ [${resultado.id}]${resultado.cenario} - PASS (${resultado.tempoMs}ms)`,
-      );
-    } else {
-      reprovados++;
-      console.log(
-        `❌ [${resultado.id}] ${resultado.cenario} - FAIL (Esperado:${resultado.statusEsperado} | Obtido: ${resultado.statusObtido})`,
-      );
-    }
-  }
-  console.log("\n📊 RESUMO DA EXECUÇÃO:");
-  console.log(
-    `Total: ${listaCenarios.length} | Aprovados: ${aprovados} \vert{} Reprovados:${reprovados}`,
-  );
-};
+#### 📂 Estrutura do Repositório
+
+O projeto deve ser enxuto, organizado em **3 arquivos** na raiz do repositório:
+
+```text
+sprint-07-js-qa/
+├── .gitignore
+├── README.md
+└── validar-rotas.js
 ```
+
+---
+
+#### 🛠️ Passo a Passo Completo para Construir o Projeto
+
+##### Passo 1: Criar o Repositório no GitHub
+
+1. Acesse sua conta no GitHub e clique em **`New repository`**.
+2. Preencha o nome do repositório exatamente como **`sprint-07-js-qa`**.
+3. Deixe a visibilidade marcada como **Public** (Público).
+4. Marque a opção **`Add a README file`** e clique em **`Create repository`**.
+
+##### Passo 2: Clonar o Projeto e Criar a Branch de Desenvolvimento
+
+1. Abra o terminal no seu computador, navegue até a pasta onde guarda seus estudos e clone o repositório:
+   ```bash
+   git clone [https://github.com/SEU-USUARIO/sprint-07-js-qa.git](https://github.com/SEU-USUARIO/sprint-07-js-qa.git)
+   ```
+2. Entre na pasta do projeto:
+   ```bash
+   cd sprint-07-js-qa
+   ```
+3. Crie e mude para a nova branch de desenvolvimento seguindo o padrão profissional:
+   ```bash
+   git checkout -b feat/validar-rotas
+   ```
+4. Crie o arquivo principal do projeto e abra a pasta no VS Code:
+   ```bash
+   touch validar-rotas.js
+   code .
+   ```
+
+##### Passo 3: Desenvolver a Lógica no `validar-rotas.js`
+
+Dentro do arquivo `validar-rotas.js`, implemente a lógica seguindo estas 3 etapas:
+
+1. **Criar a Massa de Dados (Array):** Declare uma constante chamada `statusRespostas` contendo uma lista (`[]`) com **5 códigos de status HTTP** variados (por exemplo: `200`, `200`, `404`, `200`, `500`).
+2. **Criar a Função de Validação:** Declare uma _Arrow Function_ chamada `validarStatus` que receba um `codigo` como parâmetro e utilize `if` / `else`:
+   - Se `codigo === 200`, exiba no terminal: `✅ PASSOU: Status 200 OK`
+   - Caso contrário (`else`), exiba no terminal: `❌ FALHOU: Status inesperado [codigo]`
+3. **Percorrer o Array Automaticamente:** Utilize o método `.forEach()` na lista `statusRespostas` para chamar a função `validarStatus` para cada item da lista.
+
+##### Passo 4: Testar a Execução no Terminal
+
+1. Salve o arquivo `validar-rotas.js` (`Ctrl + S` ou `Cmd + S`).
+2. No terminal integrado do VS Code, execute o script com o Node.js:
+   ```bash
+   node validar-rotas.js
+   ```
+3. Confirme se todos os 5 itens da lista foram percorridos e se as mensagens de `✅ PASSOU` e `❌ FALHOU` apareceram corretamente.
+
+##### Passo 5: Documentar o `README.md`
+
+1. Abra o arquivo `README.md` no VS Code.
+2. Escreva uma descrição clara e objetiva contendo:
+   - O título e o objetivo do projeto;
+   - O comando necessário para executar o script (`node validar-rotas.js`).
+
+##### Passo 6: Subir as Alterações e Realizar o Merge (Pull Request)
+
+1. Adicione os arquivos modificados e crie o commit:
+   ```bash
+   git add .
+   git commit -m "feat: implementa validador de status HTTP com array"
+   ```
+2. Envie a branch para o GitHub:
+   ```bash
+   git push -u origin feat/validar-rotas
+   ```
+3. Acesse seu repositório no GitHub, clique no botão **`Compare & pull request`**, revise as alterações, clique em **`Create pull request`** e, em seguida, clique em **`Merge pull request`** para integrar o código na branch `main`.
 
 ---
 
@@ -439,9 +476,5 @@ Após concluir o **Merge** do seu Pull Request na branch `main`, registre a entr
    👉 **[Enviar Projeto na Aba Issues](https://github.com/AlexandreTI-AUT/trilha-qa-academy/issues)**
 2. Clique no botão **`New issue`**.
 3. Preencha o título seguindo o padrão:  
-   `[Entrega Sprint 07] Test Runner JS - Seu Nome Completo`
-4. Na descrição, informe o link do seu repositório público (`sprint-07-js-test-runner`) e o link do Pull Request mergeado, depois clique em **`Submit new issue`**.
-
-📹 **Assista à aula prática e passo a passo do Projeto (Módulo 8):**
-<br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 8)_
+   `[Entrega Sprint 07] Projeto JS - Seu Nome Completo`
+4. Na descrição, informe o link do seu repositório público (`sprint-07-js-qa`) e o link do Pull Request mergeado na `main`, depois clique em **`Submit new issue`**.
