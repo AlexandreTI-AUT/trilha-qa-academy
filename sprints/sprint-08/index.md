@@ -1,3 +1,5 @@
+![Banner Trilha QA Academy](../../assets/images/banner-site.jpg)
+
 # 🚀 Sprint 08: Automação Web E2E com Cypress (`front.serverest.dev`)
 
 📚 **Documentação Oficial do Cypress:** [https://docs.cypress.io/](https://docs.cypress.io/)
