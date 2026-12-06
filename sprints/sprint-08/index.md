@@ -1,0 +1,373 @@
+# 🚀 Sprint 08: Automação Web E2E com Cypress (`front.serverest.dev`)
+
+📚 **Documentação Oficial do Cypress:** [https://docs.cypress.io/](https://docs.cypress.io/)
+
+---
+
+### 📖 Módulo 1: Por que Cypress? Arquitetura, Instalação via NPM e Estrutura de Projeto
+
+#### 1. Por que escolher o Cypress na Automação Moderna?
+
+Diferente de ferramentas tradicionais baseadas em WebDriver (como o Selenium), que enviam comandos externos via rede para controlar o navegador, o **Cypress roda diretamente dentro do mesmo loop de execução do navegador**. Isso traz vantagens decisivas para QAs:
+
+- **Auto-Waiting (Espera Automática):** O Cypress aguarda automaticamente os elementos ficarem visíveis, habilitados e prontos antes de interagir, eliminando `sleep()` fixos e testes instáveis (_flaky tests_).
+- **Time-Travel Debugging:** A interface visual (Test Runner) tira _snapshots_ do DOM a cada comando, permitindo voltar no tempo e inspecionar o estado exato da tela antes e depois de cada clique.
+- **Feedback Instantâneo e Vídeos/Screenshots nativos:** Ao rodar em modo _headless_ (`npx cypress run`), gera evidências de falha automaticamente sem precisar configurar bibliotecas externas.
+
+#### 2. Instalação via NPM e Estrutura Padrão de Projeto
+
+O Cypress é distribuído como um pacote **Node.js** instalado via `npm`. Ao abrir o Cypress pela primeira vez, ele cria a estrutura oficial de pastas e arquivos de configuração.
+
+**Passo a Passo de Inicialização (Terminal):**
+
+```bash
+# 1. Criar pasta e iniciar o projeto Node.js
+mkdir cypress-serverest-e2e && cd cypress-serverest-e2e
+npm init -y
+
+# 2. Instalar o Cypress como dependência de desenvolvimento
+npm install cypress --save-dev
+
+# 3. Abrir a interface visual do Cypress (cria as pastas automaticamente)
+npx cypress open
+```
+
+**Estrutura Padrão Gerada:**
+
+```text
+cypress-serverest-e2e/
+├── cypress/
+│   ├── e2e/               # Arquivos de testes (*.cy.js)
+│   ├── fixtures/          # Massas de dados estáticas em JSON (ex: usuario.json)
+│   └── support/
+│       ├── commands.js    # Custom Commands reutilizáveis (ex: cy.login())
+│       └── e2e.js         # Configurações globais carregadas antes dos testes
+├── cypress.config.js      # Arquivo central de configuração (baseUrl, viewport, etc.)
+└── package.json           # Dependências e scripts NPM
+```
+
+**Exemplo 1.1: Configurando a `baseUrl` no `cypress.config.js`**
+
+```javascript
+const { defineConfig } = require("cypress");
+
+module.exports = defineConfig({
+  e2e: {
+    baseUrl: "[https://front.serverest.dev](https://front.serverest.dev)",
+    viewportWidth: 1280,
+    viewportHeight: 720,
+    setupNodeEvents(on, config) {
+      // implement node event listeners here
+    },
+  },
+});
+```
+
+#### 📝 Atividades Práticas — Módulo 1
+
+**Atividade 1 — Setup e Configuração da `baseUrl`:**
+
+1. Crie uma pasta local chamada `pratica-cypress-sprint08`, inicie o `package.json` (`npm init -y`) e instale o Cypress via NPM.
+2. Execute `npx cypress open`, escolha **E2E Testing** e configure o Chrome ou Electron.
+3. Configure a `baseUrl: "https://front.serverest.dev"` no arquivo `cypress.config.js`.
+
+**Atividade 2 — Scripts NPM e Execução Headless:**
+
+1. No arquivo `package.json`, dentro da seção `"scripts"`, adicione dois atalhos: `"cy:open": "cypress open"` e `"cy:run": "cypress run"`.
+2. Execute `npm run cy:run` no terminal e observe o relatório de execução em modo _headless_ e as pastas geradas.
+
+📹 **Assista à aula prática e demonstração do Módulo 1:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+
+---
+
+### 📖 Módulo 2: Seletores Resilientes e Comandos Principais do Cypress
+
+#### 1. Seletores Resilientes (`data-cy` e `data-testid`)
+
+Testes E2E quebram quando dependem de seletores frágeis atrelados ao visual ou à estrutura HTML (como classes CSS `.btn-primary-lg` ou XPaths longos `//div[2]/form/button`). A boa prática recomendada pela documentação oficial do Cypress é usar atributos exclusivos para testes: **`data-cy`** ou **`data-testid`**.
+
+- No **Front ServeRest**, os elementos já possuem `data-testid` mapeados (ex.: `[data-testid="email"]`, `[data-testid="senha"]`, `[data-testid="entrar"]`).
+
+#### 2. Comandos Essenciais de Interação
+
+- `cy.visit('/rota')`: Navega para uma página (utilizando a `baseUrl` configurada).
+- `cy.get('seletor')`: Busca um ou mais elementos no DOM usando seletores CSS ou atributos (`[data-testid="..."]`).
+- `cy.contains('texto')`: Localiza um elemento que contenha um texto visível específico.
+- `cy.type('texto')`: Digita um valor dentro de um campo de formulário (`<input>` ou `<textarea>`).
+- `cy.click()`: Executa um clique no elemento selecionado.
+
+**Exemplo 2.1: Primeiro Teste E2E de Login no Front ServeRest (`cypress/e2e/login.cy.js`)**
+
+```javascript
+describe("Funcionalidade: Login no Front ServeRest", () => {
+  it("Deve validar o preenchimento dos campos e tentar realizar login", () => {
+    // Acessa [https://front.serverest.dev/login](https://front.serverest.dev/login)
+    cy.visit("/login");
+
+    // Preenche e-mail e senha usando seletores resilientes (data-testid)
+    cy.get('[data-testid="email"]').type("fulano@qa.com");
+    cy.get('[data-testid="senha"]').type("teste123");
+
+    // Clica no botão Entrar
+    cy.get('[data-testid="entrar"]').click();
+  });
+});
+```
+
+#### 📝 Atividades Práticas — Módulo 2
+
+**Atividade 1 — Navegação para Cadastro de Usuário:**
+
+1. Crie o arquivo `cypress/e2e/navegacao-cadastro.cy.js`.
+2. Visite `/login`, utilize `cy.contains("Cadastre-se").click()` para acessar a tela de cadastro de usuário e preencha os campos **Nome**, **Email** e **Senha** utilizando seletores `[data-testid="..."]` inspecionados no navegador.
+
+**Atividade 2 — Mapeamento e Interação com Checkbox de Administrador:**
+
+1. Na mesma tela `/cadastrarusuarios`, localize o seletor `data-testid` da caixa de seleção **"Cadastrar como administrador?"** usando o DevTools ou o _Selector Playground_ do Cypress.
+2. Utilize o comando `.check()` para marcar a opção de administrador e clique no botão `[data-testid="cadastrar"]`.
+
+📹 **Assista à aula prática e demonstração do Módulo 2:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+
+---
+
+### 📖 Módulo 3: Assertions Implícitas e Explícitas (`should` e `expect`)
+
+#### 1. Como o Cypress Valida Resultados?
+
+Um script que apenas clica e digita sem validar o resultado não é um teste — é apenas uma automação de navegação. O Cypress oferece duas formas principais de asserção:
+
+- **Assertions Implícitas (`.should()` e `.and()`):** Encadeadas diretamente após comandos como `cy.get()` ou `cy.url()`. Elas possuem **retentativa automática (retry-ability)** até o tempo limite (_timeout_ padrão de 4 segundos) caso a tela ainda esteja carregando.
+  - Exemplos: `.should("be.visible")`, `.should("contain", "Bem Vindo")`, `.should("have.value", "qa@teste.com")`.
+- **Assertions Explícitas (`expect()`):** Estilo BDD (Chai) usado quando já temos um valor ou texto extraído em uma variável JavaScript e queremos compará-lo diretamente.
+  - Exemplos: `expect(texto).to.equal("Email e/ou senha inválidos")`, `expect(status).to.eq(200)`.
+
+**Exemplo 3.1: Validando Cenário de Erro e Sucesso (`cypress/e2e/assertions-login.cy.js`)**
+
+```javascript
+describe("Validações (Assertions) no Login", () => {
+  beforeEach(() => {
+    cy.visit("/login");
+  });
+
+  it("Deve exibir alerta de erro ao informar senha inválida (Assertion Implícita)", () => {
+    cy.get('[data-testid="email"]').type("invalido@qa.com");
+    cy.get('[data-testid="senha"]').type("senhaErrada");
+    cy.get('[data-testid="entrar"]').click();
+
+    // Assertion implícita com .should() e .and()
+    cy.get(".alert")
+      .should("be.visible")
+      .and("contain", "Email e/ou senha inválidos");
+  });
+
+  it("Deve validar o texto exato do título da página (Assertion Explícita)", () => {
+    cy.get("h1").then(($titulo) => {
+      const textoTitulo = $titulo.text();
+      // Assertion explícita com expect()
+      expect(textoTitulo).to.equal("Login");
+    });
+  });
+});
+```
+
+#### 📝 Atividades Práticas — Módulo 3
+
+**Atividade 1 — Validação de Campos Obrigatórios no Login:**
+
+1. Crie um cenário de teste que tente enviar o formulário de `/login` com os campos **em branco** (clicando direto em `[data-testid="entrar"]`).
+2. Utilize `.should("be.visible")` e `.and("contain", "Email é obrigatório")` para validar a mensagem de campo obrigatório exibida na tela.
+
+**Atividade 2 — Validação de URL e Atributos de Input:**
+
+1. Na tela `/login`, digite um e-mail no campo `[data-testid="email"]` e valide com `.should("have.value", "seuemail@qa.com")` que o texto foi preenchido corretamente.
+2. Clique em `"Cadastre-se"` e valide com `cy.url().should("include", "/cadastrarusuarios")` que o redirecionamento ocorreu com sucesso.
+
+📹 **Assista à aula prática e demonstração do Módulo 3:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 3)_
+
+---
+
+### 📖 Módulo 4: Organização e Reuso com Custom Commands
+
+#### 1. Eliminando Código Repetido com `Cypress.Commands.add`
+
+Imagine ter 20 cenários de teste (cadastrar produto, listar usuários, excluir item) e precisar repetir as mesmas 4 linhas de login em todos eles. Se o seletor da senha mudar amanhã, você teria que alterar 20 arquivos!
+Os **Custom Commands** ficam centralizados em **`cypress/support/commands.js`** e permitem criar comandos personalizados nativos como **`cy.login(email, senha)`**, tornando seus testes legíveis como regras de negócio e fáceis de manter.
+
+**Exemplo 4.1: Criando o Comando `cy.login()` (`cypress/support/commands.js`)**
+
+```javascript
+Cypress.Commands.add("login", (email, senha) => {
+  cy.visit("/login");
+  cy.get('[data-testid="email"]').type(email);
+  cy.get('[data-testid="senha"]').type(senha);
+  cy.get('[data-testid="entrar"]').click();
+});
+```
+
+**Exemplo 4.2: Utilizando o Custom Command no Teste (`cypress/e2e/home-admin.cy.js`)**
+
+```javascript
+describe("Painel Administrativo", () => {
+  it("Deve acessar a área logada usando Custom Command", () => {
+    // Reutiliza o fluxo encapsulado em apenas 1 linha
+    cy.login("fulano@qa.com", "teste123");
+
+    cy.url().should("include", "/home");
+  });
+});
+```
+
+#### 📝 Atividades Práticas — Módulo 4
+
+**Atividade 1 — Custom Command de Cadastro de Usuário:**
+
+1. Abra o arquivo `cypress/support/commands.js` e crie um Custom Command chamado **`cy.cadastrarUsuario(nome, email, senha, isAdmin)`** que preenche o formulário de `/cadastrarusuarios` (marcando `[data-testid="checkbox"]` se `isAdmin` for `true`) e clica em cadastrar.
+2. Crie um arquivo de teste `cypress/e2e/cadastro-command.cy.js` chamando `cy.cadastrarUsuario(...)` e validando a mensagem `"Cadastro realizado com sucesso"`.
+
+**Atividade 2 — Custom Command de Cadastro de Produto:**
+
+1. Crie um Custom Command chamado **`cy.cadastrarProduto(nome, preco, descricao, quantidade)`** que acesse a tela de cadastro de produtos do painel administrativo, preencha os campos e salve.
+2. Combine `cy.login(...)` e `cy.cadastrarProduto(...)` em um mesmo bloco `it(...)` para validar a criação do produto na listagem.
+
+📹 **Assista à aula prática e demonstração do Módulo 4:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+
+---
+
+### 📖 Módulo 5: Massa de Dados Dinâmica com Fixtures e `@faker-js/faker`
+
+#### 1. Fixtures (Dados Estáticos) vs. `@faker-js/faker` (Dados Dinâmicos)
+
+- **Fixtures (`cypress/fixtures/*.json`):** Arquivos JSON ideais para massas de dados fixas e controladas, como mensagens de erro esperadas, perfis padrão ou configurações de ambiente, carregados via `cy.fixture("nomeArquivo")`.
+- **`@faker-js/faker`:** Biblioteca essencial na automação moderna para gerar nomes, e-mails, senhas e produtos **únicos a cada execução**. No Front ServeRest, tentar cadastrar o mesmo e-mail duas vezes gera o erro _"Este email já está sendo usado"_. Com o Faker, seus testes rodam quantas vezes você quiser sem colisão de dados!
+
+**Instalação do Faker:**
+
+```bash
+npm install @faker-js/faker --save-dev
+```
+
+**Exemplo 5.1: Usando Fixture para Dados Fixos (`cypress/fixtures/mensagens.json`)**
+
+```json
+{
+  "cadastroSucesso": "Cadastro realizado com sucesso",
+  "loginInvalido": "Email e/ou senha inválidos"
+}
+```
+
+**Exemplo 5.2: Cadastro 100% Dinâmico com `@faker-js/faker` + `cy.fixture()` (`cypress/e2e/cadastro-dinamico.cy.js`)**
+
+```javascript
+import { faker } from "@faker-js/faker";
+
+describe("Cadastro de Usuário com Massa Dinâmica", () => {
+  it("Deve cadastrar um novo usuário administrador com sucesso", () => {
+    // Gera dados únicos a cada execução do teste
+    const nomeAleatorio = faker.person.fullName();
+    const emailAleatorio = faker.internet.email();
+    const senhaAleatoria = faker.internet.password({ length: 8 });
+
+    cy.visit("/cadastrarusuarios");
+
+    cy.get('[data-testid="nome"]').type(nomeAleatorio);
+    cy.get('[data-testid="email"]').type(emailAleatorio);
+    cy.get('[data-testid="password"]').type(senhaAleatoria);
+    cy.get('[data-testid="checkbox"]').check(); // Marca como Administrador
+    cy.get('[data-testid="cadastrar"]').click();
+
+    // Valida a mensagem usando o arquivo de Fixture
+    cy.fixture("mensagens").then((msg) => {
+      cy.get(".alert").should("be.visible").and("contain", msg.cadastroSucesso);
+    });
+  });
+});
+```
+
+#### 📝 Atividades Práticas — Módulo 5
+
+**Atividade 1 — Cadastro Dinâmico de Usuário Comum:**
+
+1. Instale o `@faker-js/faker` no projeto (`npm install @faker-js/faker --save-dev`).
+2. Crie um teste que cadastre um usuário **comum** (sem marcar o checkbox de administrador) usando `faker.person.fullName()`, `faker.internet.email()` e `faker.internet.password()`, validando o redirecionamento para a loja (`/home`).
+
+**Atividade 2 — Fixture de Credenciais Inválidas:**
+
+1. Crie um arquivo `cypress/fixtures/usuarios.json` contendo um objeto `usuarioInvalido` com `email` e `senha`.
+2. Crie um cenário de login que carregue os dados via `cy.fixture("usuarios")`, tente realizar login e valide a mensagem de erro utilizando a fixture `mensagens.json`.
+
+📹 **Assista à aula prática e demonstração do Módulo 5:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+
+---
+
+### 🏆 Módulo 6: Projeto Final — Suíte E2E Automatizada do Front ServeRest com Cypress
+
+📹 **Assista à aula prática e passo a passo do Projeto Final (Módulo 6):**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Projeto Final)_
+
+#### 🎯 Objetivo do Projeto
+
+Consolidar todos os conceitos da **Sprint 08** criando uma suíte completa de testes E2E automatizados em **Cypress** para a aplicação **Front ServeRest (`https://front.serverest.dev/`)**, aplicando seletores resilientes (`data-testid`), assertions com `should`/`expect`, **Custom Commands**, massa de dados dinâmica com **`@faker-js/faker`**, **Fixtures** e o fluxo profissional de **Git & GitHub**.
+
+#### 📂 Estrutura Esperada do Repositório
+
+```text
+sprint-08-cypress-e2e/
+├── .gitignore
+├── README.md
+├── package.json
+├── cypress.config.js
+└── cypress/
+    ├── e2e/
+    │   ├── login.cy.js
+    │   ├── cadastro-usuarios.cy.js
+    │   └── cadastro-produtos.cy.js
+    ├── fixtures/
+    │   └── mensagens.json
+    └── support/
+        ├── commands.js
+        └── e2e.js
+```
+
+#### 🛠️ Passo a Passo para Construir e Entregar o Projeto
+
+1. **Repositório no GitHub:**
+   - Crie um repositório público chamado **`sprint-08-cypress-e2e`** com `README.md` e `.gitignore` (template **Node**, garantindo que `node_modules/`, `cypress/videos/` e `cypress/screenshots/` sejam ignorados).
+   - Clone o repositório e crie a branch de desenvolvimento **`feat/suite-e2e-serverest`**.
+2. **Configuração do Projeto:**
+   - Inicialize o projeto Node (`npm init -y`), instale o `cypress` e o `@faker-js/faker` como `devDependencies`.
+   - Configure `baseUrl: "https://front.serverest.dev"` no `cypress.config.js` e adicione o script `"cy:run": "cypress run"` no `package.json`.
+3. **Implementação dos Cenários E2E (Mínimo 4 cenários):**
+   - **Login (`login.cy.js`):**
+     1. Login com credenciais inválidas validando mensagem de alerta via `cy.fixture()`.
+     2. Login com usuário administrador válido redirecionando para `/admin/home`.
+   - **Cadastro de Usuários (`cadastro-usuarios.cy.js`):** 3. Cadastro de novo usuário administrador com dados gerados pelo `@faker-js/faker`.
+   - **Cadastro de Produtos (`cadastro-produtos.cy.js`):** 4. Utilizando um **Custom Command** (`cy.login(...)`), acessar o painel administrativo e cadastrar um novo produto dinâmico com `faker.commerce.productName()`.
+4. **Execução Headless e Documentação:**
+   - Rode toda a suíte via terminal com `npm run cy:run` e confirme que todos os testes passam (`All specs passed!`).
+   - Documente no `README.md` o objetivo do projeto, a lista de cenários automatizados e os comandos de instalação e execução (`npm install` e `npx cypress run`).
+5. **Pull Request e Merge:**
+   - Faça o commit, envie a branch `feat/suite-e2e-serverest` para o GitHub, abra o **Pull Request** e realize o **Merge** na `main`.
+
+---
+
+#### 🚀 Como Enviar seu Projeto para Aprovação
+
+Após concluir o **Merge** do seu Pull Request na branch `main`, registre a entrega oficial do seu projeto:
+
+1. Acesse a aba **Issues** do repositório oficial da Trilha QA Academy:  
+   👉 **[Enviar Projeto na Aba Issues](https://github.com/AlexandreTI-AUT/trilha-qa-academy/issues)**
+2. Clique no botão **`New issue`**.
+3. Preencha o título seguindo o padrão:  
+   `[Entrega Sprint 08] Cypress E2E - Seu Nome Completo`
+4. Na descrição, informe o link do seu repositório público (`sprint-08-cypress-e2e`) e o link do Pull Request mergeado na `main`, depois clique em **`Submit new issue`**.
