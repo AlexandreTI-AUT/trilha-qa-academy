@@ -80,7 +80,7 @@ module.exports = defineConfig({
 
 📹 **Assista à aula prática e demonstração do Módulo 1:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+[![Sprint 08 | Módulo 01: Por que Cypress? Arquitetura, Instalação via NPM (v16.5.0) e Primeiro Exemplo](https://img.youtube.com/vi/yrPqYsMSGJ8/maxresdefault.jpg)](https://youtu.be/yrPqYsMSGJ8)
 
 ---
 
