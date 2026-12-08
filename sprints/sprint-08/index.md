@@ -90,49 +90,111 @@ module.exports = defineConfig({
 
 Testes E2E quebram quando dependem de seletores frágeis atrelados ao visual ou à estrutura HTML (como classes CSS `.btn-primary-lg` ou XPaths longos `//div[2]/form/button`). A boa prática recomendada pela documentação oficial do Cypress é usar atributos exclusivos para testes: **`data-cy`** ou **`data-testid`**.
 
-- No **Front ServeRest**, os elementos já possuem `data-testid` mapeados (ex.: `[data-testid="email"]`, `[data-testid="senha"]`, `[data-testid="entrar"]`).
+Veja como o HTML do **Front ServeRest** (`https://front.serverest.dev/login`) expõe esses atributos na prática:
+
+```html
+<!-- Exemplo simplificado do HTML real da tela de Login do Front ServeRest -->
+<form>
+  <input data-testid="email" type="email" placeholder="Digite seu email" />
+  <input data-testid="senha" type="password" placeholder="Digite sua senha" />
+  <button data-testid="entrar" type="submit" class="btn btn-primary">
+    Entrar
+  </button>
+</form>
+```
+
+- Repare que mesmo que o desenvolvedor mude a classe `btn-primary` ou a ordem das tags, o seletor **`[data-testid="email"]`** continua funcionando sem quebrar o teste.
+- Além de inspecionar manualmente pelo **DevTools (`F12`)**, você pode usar o **Selector Playground** nativo do Cypress (ícone de mira no topo do Test Runner) para capturar qualquer `data-testid` com um clique.
 
 #### 2. Comandos Essenciais de Interação
 
 - `cy.visit('/rota')`: Navega para uma página (utilizando a `baseUrl` configurada).
-- `cy.get('seletor')`: Busca um ou mais elementos no DOM usando seletores CSS ou atributos (`[data-testid="..."]`).
+- `cy.get('seletor')`: Busca um ou mais elementos no DOM usando atributos resilientes (`[data-testid="..."]`) ou seletores CSS.
 - `cy.contains('texto')`: Localiza um elemento que contenha um texto visível específico.
 - `cy.type('texto')`: Digita um valor dentro de um campo de formulário (`<input>` ou `<textarea>`).
 - `cy.click()`: Executa um clique no elemento selecionado.
+- `cy.check()`: Marca uma caixa de seleção (_checkbox_).
 
-**Exemplo 2.1: Primeiro Teste E2E de Login no Front ServeRest (`cypress/e2e/login.cy.js`)**
+---
+
+**Exemplo 2.1: Tentativa de Login sem Cadastro (`cypress/e2e/login.cy.js`)**
+Como o usuário ainda não está cadastrado no banco do ServeRest, o sistema exibe o alerta **`"Email e/ou senha inválidos"`**[cite: 6]. Já validamos esse comportamento com `.should()`:
 
 ```javascript
 describe("Funcionalidade: Login no Front ServeRest", () => {
-  it("Deve validar o preenchimento dos campos e tentar realizar login", () => {
+  it("Deve exibir mensagem de erro ao tentar logar sem cadastro", () => {
     // Acessa [https://front.serverest.dev/login](https://front.serverest.dev/login)
     cy.visit("/login");
 
     // Preenche e-mail e senha usando seletores resilientes (data-testid)
-    cy.get('[data-testid="email"]').type("fulano@qa.com");
+    cy.get('[data-testid="email"]').type("fulano.inexistente@qa.com");
     cy.get('[data-testid="senha"]').type("teste123");
 
     // Clica no botão Entrar
     cy.get('[data-testid="entrar"]').click();
+
+    // Valida o alerta de erro retornado pela aplicação
+    cy.get(".alert")
+      .should("be.visible")
+      .and("contain", "Email e/ou senha inválidos");
   });
 });
 ```
 
+**Exemplo 2.2: Fluxo Completo de Cadastro como Administrador (`cypress/e2e/cadastro.cy.js`)**
+Para acessar a área logada, clicamos em **"Cadastre-se"**, preenchemos os dados (note que no cadastro o campo de senha usa `data-testid="password"`), marcamos o checkbox de administrador e validamos o redirecionamento para o painel **`Bem Vindo`**[cite: 7, 8]:
+
+```javascript
+describe("Funcionalidade: Cadastro de Administrador", () => {
+  it("Deve cadastrar um novo administrador e acessar o painel", () => {
+    cy.visit("/login");
+
+    // Clica no link "Cadastre-se" pelo texto visível
+    cy.contains("Cadastre-se").click();
+
+    // Preenche o formulário de cadastro (/cadastrarusuarios)
+    cy.get('[data-testid="nome"]').type("Alexandre da Silva");
+    cy.get('[data-testid="email"]').type(`qa.${Date.now()}@gmail.com`);
+    cy.get('[data-testid="password"]').type("123456");
+
+    // Marca a opção "Cadastrar como administrador?"
+    cy.get('[data-testid="checkbox"]').check();
+
+    // Clica no botão Cadastrar
+    cy.get('[data-testid="cadastrar"]').click();
+
+    // Valida o redirecionamento e a saudação na Home Administrativa
+    cy.url().should("include", "/admin/home");
+    cy.get("h1").should("contain", "Bem Vindo Alexandre da Silva");
+  });
+});
+```
+
+_(Dica: usamos `Date.now()` no e-mail para gerar um endereço único a cada execução e evitar o erro de e-mail já cadastrado!)_
+
+---
+
 #### 📝 Atividades Práticas — Módulo 2
 
-**Atividade 1 — Navegação para Cadastro de Usuário:**
+**Atividade 1 — Validar Login sem Cadastro:**
 
-1. Crie o arquivo `cypress/e2e/navegacao-cadastro.cy.js`.
-2. Visite `/login`, utilize `cy.contains("Cadastre-se").click()` para acessar a tela de cadastro de usuário e preencha os campos **Nome**, **Email** e **Senha** utilizando seletores `[data-testid="..."]` inspecionados no navegador.
+1. Crie o arquivo `cypress/e2e/login-invalido.cy.js`.
+2. Visite `/login`, preencha `[data-testid="email"]` e `[data-testid="senha"]` com dados não cadastrados, clique em `[data-testid="entrar"]` e valide com `.should("contain", "Email e/ou senha inválidos")`[cite: 6].
 
-**Atividade 2 — Mapeamento e Interação com Checkbox de Administrador:**
+**Atividade 2 — Cadastro de Usuário Comum (Não Administrador):**
 
-1. Na mesma tela `/cadastrarusuarios`, localize o seletor `data-testid` da caixa de seleção **"Cadastrar como administrador?"** usando o DevTools ou o _Selector Playground_ do Cypress.
-2. Utilize o comando `.check()` para marcar a opção de administrador e clique no botão `[data-testid="cadastrar"]`.
+1. Crie o arquivo `cypress/e2e/cadastro-usuario-comum.cy.js`.
+2. Acesse `/login`, clique em `cy.contains("Cadastre-se").click()`, preencha **Nome**, **Email** (com `Date.now()`) e **Senha**, **sem marcar** `[data-testid="checkbox"]`, clique em `[data-testid="cadastrar"]` e valide se a URL redireciona para `/home`.
 
 📹 **Assista à aula prática e demonstração do Módulo 2:**
-<br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+
+- **Parte 1 — Seletores Resilientes (`data-testid`), `baseUrl` e Login sem Cadastro:**
+  <br>
+  [![Sprint 08 | Módulo 02 (Parte 1): Seletores Resilientes (data-testid), baseUrl e Login no Cypress](https://img.youtube.com/vi/0YHoyMwdPXI/maxresdefault.jpg)](https://youtu.be/0YHoyMwdPXI)
+
+- **Parte 2 — Fluxo Positivo de Cadastro de Administrador (`cadastro.cy.js`):**
+  <br>
+  _(Espaço reservado para inserção do vídeo e thumbnail da Parte 2 do Módulo 2)_
 
 ---
 
