@@ -234,7 +234,7 @@ describe("Funcionalidade: [Nome da Funcionalidade]", () => {
 
 - **Parte 2 — Fluxo Positivo de Cadastro de Administrador (`cadastro.cy.js`):**
   <br>
-  _(Espaço reservado para inserção do vídeo e thumbnail da Parte 2 do Módulo 2)_
+  [![Sprint 08 | Módulo 02 (Parte 2): Estrutura do Cypress (describe, beforeEach, it) e Cadastro no ServeRest](https://img.youtube.com/vi/Kki1BykkSU0/maxresdefault.jpg)](https://youtu.be/Kki1BykkSU0)
 
 ---
 
