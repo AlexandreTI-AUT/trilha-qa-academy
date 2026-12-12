@@ -240,19 +240,67 @@ describe("Funcionalidade: [Nome da Funcionalidade]", () => {
 
 ### 📖 Módulo 3: Assertions Implícitas e Explícitas (`should` e `expect`)
 
-#### 1. Como o Cypress Valida Resultados?
+#### 1. Por que todo Teste Automatizado PRECISA de uma Assertion?
 
-Um script que apenas clica e digita sem validar o resultado não é um teste — é apenas uma automação de navegação. O Cypress oferece duas formas principais de asserção:
+Um erro muito comum de quem começa na automação é escrever scripts que apenas abrem páginas, preenchem formulários e clicam em botões, **sem validar o resultado final**.
 
-- **Assertions Implícitas (`.should()` e `.and()`):** Encadeadas diretamente após comandos como `cy.get()` ou `cy.url()`. Elas possuem **retentativa automática (retry-ability)** até o tempo limite (_timeout_ padrão de 4 segundos) caso a tela ainda esteja carregando.
-  - Exemplos: `.should("be.visible")`, `.should("contain", "Bem Vindo")`, `.should("have.value", "qa@teste.com")`.
-- **Assertions Explícitas (`expect()`):** Estilo BDD (Chai) usado quando já temos um valor ou texto extraído em uma variável JavaScript e queremos compará-lo diretamente.
-  - Exemplos: `expect(texto).to.equal("Email e/ou senha inválidos")`, `expect(status).to.eq(200)`.
+- **Sem assertion = Apenas automação de navegador (RPA):** Se você apenas executa `cy.visit()`, `cy.type()` e `cy.click()`, o Cypress vai marcar o teste como **verde (passed)** desde que os elementos existam na tela — **mesmo que o sistema exiba um erro 500, não salve os dados ou trave na mesma página**.
+- **O perigo do Falso Positivo:** Um teste sem asserção gera uma falsa sensação de segurança. Em Engenharia de Qualidade, **não existe teste sem verificação entre Resultado Esperado e Resultado Obtido** (o _Then / Então_ do BDD).
+- **O papel da Assertion:** É ela quem atua como o "juiz" do teste, garantindo que o comportamento real da aplicação corresponde exatamente à regra de negócio.
 
-**Exemplo 3.1: Validando Cenário de Erro e Sucesso (`cypress/e2e/assertions-login.cy.js`)**
+---
+
+#### 2. Como o Cypress Valida Resultados?
+
+O Cypress oferece duas formas principais de asserção (ambas baseadas na biblioteca **Chai**):
+
+- **Assertions Implícitas (`.should()` e `.and()`):** São encadeadas diretamente após comandos como `cy.get()`, `cy.contains()` ou `cy.url()`. Elas possuem **retentativa automática (_retry-ability_)** até o tempo limite (_timeout_ padrão de 4 segundos) caso a tela ou uma requisição de API ainda esteja carregando.
+  - _Exemplos:_ `.should("be.visible")`, `.should("contain", "Bem Vindo")`, `.should("have.value", "qa@teste.com")`, `.and("have.class", "alert-danger")`.
+- **Assertions Explícitas (`expect()`):** Estilo BDD usado quando já temos um valor, atributo ou texto extraído dentro de uma função/variável JavaScript (via `.then()`) e queremos compará-lo diretamente.
+  - _Exemplos:_ `expect(texto).to.equal("Email e/ou senha inválidos")`, `expect(status).to.eq(200)`.
+
+---
+
+#### 3. Boas Práticas vs. Más Práticas nas Assertions
+
+| Critério                                | ❌ Má Prática (Evitar)                                                                                                  | ✅ Boa Prática (Aplicar)                                                                                                     |
+| :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| **Existência de validação**             | Deixar o `it` terminar apenas com `.click()`, sem nenhum `.should()` ou `expect()`.                                     | Finalizar todo cenário validando o impacto visual, textual ou de URL da ação.                                                |
+| **Asserções genéricas demais**          | Validar apenas `cy.get(".alert").should("exist")` (o elemento pode existir oculto ou com outro texto).                  | Validar visibilidade e conteúdo exato: `cy.get(".alert").should("be.visible").and("contain", "Email e/ou senha inválidos")`. |
+| **Dependência de tag HTML**             | Prender a asserção a tags estruturais que o Front-end pode trocar (ex.: `cy.get("h1").should("contain", "Bem Vindo")`). | Validar pelo texto visível ou `data-testid`: `cy.contains("Bem Vindo").should("be.visible")`.                                |
+| **Uso de `expect()` fora do `.then()`** | Tentar extrair texto de forma síncrona (`const txt = cy.get(...)`) antes do comando rodar na fila.                      | Usar `expect()` dentro de `.then(($el) => { ... })` ou preferir `.should()`, que já tem _retry_ nativo.                      |
+
+**Exemplo Comparativo na Prática:**
 
 ```javascript
-describe("Validações (Assertions) no Login", () => {
+// ❌ MÁ PRÁTICA: Teste sem assertion (falso positivo garantido!)
+it("Login inválido - JEITO ERRADO", () => {
+  cy.visit("/login");
+  cy.get('[data-testid="email"]').type("invalido@qa.com");
+  cy.get('[data-testid="senha"]').type("senhaErrada");
+  cy.get('[data-testid="entrar"]').click();
+  // Se o sistema quebrar ou não fizer nada, o Cypress dirá que PASSOU!
+});
+
+// ✅ BOA PRÁTICA: Validando comportamento, visibilidade e mensagem exata
+it("Login inválido - JEITO CERTO", () => {
+  cy.visit("/login");
+  cy.get('[data-testid="email"]').type("invalido@qa.com");
+  cy.get('[data-testid="senha"]').type("senhaErrada");
+  cy.get('[data-testid="entrar"]').click();
+
+  cy.get(".alert")
+    .should("be.visible")
+    .and("contain", "Email e/ou senha inválidos");
+});
+```
+
+---
+
+#### 4. Exemplo Prático Completo (`cypress/e2e/assertions-login.cy.js`)
+
+```javascript
+describe("Validações (Assertions) no Login — Front ServeRest", () => {
   beforeEach(() => {
     cy.visit("/login");
   });
@@ -262,33 +310,38 @@ describe("Validações (Assertions) no Login", () => {
     cy.get('[data-testid="senha"]').type("senhaErrada");
     cy.get('[data-testid="entrar"]').click();
 
-    // Assertion implícita com .should() e .and()
+    // Assertion implícita com .should() e .and() (com retry automático)
     cy.get(".alert")
       .should("be.visible")
       .and("contain", "Email e/ou senha inválidos");
   });
 
-  it("Deve validar o texto exato do título da página (Assertion Explícita)", () => {
+  it("Deve validar o texto exato do título da tela de Login (Assertion Explícita)", () => {
     cy.get("h1").then(($titulo) => {
-      const textoTitulo = $titulo.text();
-      // Assertion explícita com expect()
+      const textoTitulo = $titulo.text().trim();
+
+      // Assertion explícita com expect() (estilo BDD Chai)
       expect(textoTitulo).to.equal("Login");
     });
   });
 });
 ```
 
+---
+
 #### 📝 Atividades Práticas — Módulo 3
 
 **Atividade 1 — Validação de Campos Obrigatórios no Login:**
 
-1. Crie um cenário de teste que tente enviar o formulário de `/login` com os campos **em branco** (clicando direto em `[data-testid="entrar"]`).
-2. Utilize `.should("be.visible")` e `.and("contain", "Email é obrigatório")` para validar a mensagem de campo obrigatório exibida na tela.
+1. Crie o arquivo `cypress/e2e/assertions-campos-obrigatorios.cy.js`.
+2. Acesse `/login` e tente enviar o formulário com os campos em branco (clicando direto em `[data-testid="entrar"]`).
+3. Utilize `.should("be.visible")` e `.and("contain", "Email é obrigatório")` (e também para `"Password é obrigatório"`) para validar as mensagens exibidas na tela.
 
-**Atividade 2 — Validação de URL e Atributos de Input:**
+**Atividade 2 — Validação de URL, Atributos de Input e Assertion Explícita:**
 
-1. Na tela `/login`, digite um e-mail no campo `[data-testid="email"]` e valide com `.should("have.value", "seuemail@qa.com")` que o texto foi preenchido corretamente.
+1. Na tela `/login`, digite um e-mail no campo `[data-testid="email"]` e valide com `.should("have.value", "seuemail@qa.com")` que o valor foi preenchido corretamente.
 2. Clique em `"Cadastre-se"` e valide com `cy.url().should("include", "/cadastrarusuarios")` que o redirecionamento ocorreu com sucesso.
+3. Na tela de cadastro, capture o título `"Cadastro"` usando `.then(($el) => { ... })` e valide com `expect($el.text().trim()).to.equal("Cadastro")`.
 
 📹 **Assista à aula prática e demonstração do Módulo 3:**
 <br>
