@@ -344,8 +344,10 @@ describe("Validações (Assertions) no Login — Front ServeRest", () => {
 3. Na tela de cadastro, capture o título `"Cadastro"` usando `.then(($el) => { ... })` e valide com `expect($el.text().trim()).to.equal("Cadastro")`.
 
 📹 **Assista à aula prática e demonstração do Módulo 3:**
-<br>
-[![Sprint 08 | Módulo 03: Assertions Implícitas e Explícitas (should e expect) no Cypress](https://img.youtube.com/vi/ryOJlBby14s/maxresdefault.jpg)](https://youtu.be/ryOJlBby14s)
+
+- **Módulo 03 — Assertions Implícitas e Explícitas (`should` e `expect`):**
+  <br>
+  [![Sprint 08 | Módulo 03: Assertions Implícitas e Explícitas (should e expect) no Cypress](https://img.youtube.com/vi/ryOJlBby14s/maxresdefault.jpg)](https://youtu.be/ryOJlBby14s)
 
 ---
 
