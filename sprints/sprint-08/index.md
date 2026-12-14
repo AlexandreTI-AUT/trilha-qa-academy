@@ -368,11 +368,11 @@ Na engenharia de software e na automação de testes, **código de teste também
 Para aplicar **Clean Code** e **DRY** na prática, o Cypress oferece nativamente os **Custom Commands** (Comandos Customizados), centralizados no arquivo **`cypress/support/commands.js`** (que é carregado automaticamente antes de qualquer arquivo `.cy.js`).
 
 - **O que é:** Uma extensão da própria API do `cy` criada por você usando `Cypress.Commands.add("nomeDoComando", (parametros) => { ... })`.
-- **Regra de Ouro (Single Responsibility):** O Custom Command executa apenas a **ação reutilizável** (ex.: preencher e enviar o login). As **assertions** (`should` / `expect`) continuam dentro de cada `it()`, porque cada teste valida um resultado esperado diferente (sucesso, senha inválida, usuário bloqueado, etc.).
+- **Regra de Ouro (Single Responsibility):** O Custom Command executa apenas a **ação reutilizável** (ex.: preencher e enviar o login). As **assertions** (`should` / `expect`) continuam dentro de cada `it()`, porque cada teste valida um resultado esperado diferente (sucesso, senha inválida, campos obrigatórios, etc.).
 
 ---
 
-#### 3. Exemplos Práticos: Antes vs. Depois (Comentados Linha a Linha)
+#### 3. Exemplos Práticos: Antes vs. Depois
 
 **Exemplo 4.1: Como Fazíamos Antes — Sem Custom Command (`cypress/e2e/login-sem-command.cy.js`)**
 Veja como ficavam os testes usando o padrão `beforeEach(() => { cy.visit("/login"); })` que vimos nos módulos anteriores. Repare que, para cada cenário novo, precisamos repetir os mesmos comandos `cy.get(...)`:
@@ -414,28 +414,37 @@ describe("Funcionalidade: Login (Sem Custom Command)", () => {
 
 ---
 
-**Exemplo 4.2: Criando o Custom Command `cy.login()` (`cypress/support/commands.js`)**
-Para eliminar essa repetição, abrimos o arquivo **`cypress/support/commands.js`** e criamos o comando personalizado **`cy.login(email, senha)`**:
+**Exemplo 4.2: Criando o Custom Command `cy.login()` com Proteção `if` (`cypress/support/commands.js`)**
+
+> 💡 **Por que usar `if (email)` e `if (senha)` dentro do Custom Command?**  
+> No Cypress, o comando `.type("")` (com string vazia) **lança um erro nativo** (`cy.type() cannot accept an empty string`), pois o Cypress não permite digitar texto vazio em um input.  
+> Ao envolver cada `.type()` em uma condicional **`if`**, garantimos que o comando `cy.login(email, senha)` continue recebendo sempre **2 parâmetros**, mas pule a digitação quando você precisar testar **campos obrigatórios em branco** (ex.: `cy.login("", "123456")` ou `cy.login("", "")`).
+
+Abra o arquivo **`cypress/support/commands.js`** e crie o comando personalizado **`cy.login(email, senha)`**:
 
 ```javascript
 // Linha 1: Registra o comando "login" no objeto global "cy",
 //          recebendo dois parâmetros dinâmicos: "email" e "senha"
 Cypress.Commands.add("login", (email, senha) => {
-  // Linha 2: Localiza o campo de e-mail pelo seletor resiliente e digita o valor do parâmetro "email"
-  cy.get('[data-testid="email"]').type(email);
+  // Linha 2: Só digita no campo de e-mail SE o parâmetro "email" não estiver vazio (evita erro no cy.type(""))
+  if (email) {
+    cy.get('[data-testid="email"]').type(email);
+  }
 
-  // Linha 3: Localiza o campo de senha pelo seletor resiliente e digita o valor do parâmetro "senha"
-  cy.get('[data-testid="senha"]').type(senha);
+  // Linha 7: Só digita no campo de senha SE o parâmetro "senha" não estiver vazio
+  if (senha) {
+    cy.get('[data-testid="senha"]').type(senha);
+  }
 
-  // Linha 4: Localiza o botão "Entrar" e dispara o clique para submeter o formulário
+  // Linha 12: Localiza o botão "Entrar" e dispara o clique independentemente dos campos preenchidos
   cy.get('[data-testid="entrar"]').click();
 });
 ```
 
 ---
 
-**Exemplo 4.3: Chamando o Custom Command no Teste e Validando a Assertion (`cypress/e2e/login-com-command.cy.js`)**
-Agora veja como o arquivo de teste fica limpo, legível (**Clean Code**) e direto ao ponto, mantendo o `beforeEach(() => { cy.visit("/login"); })`, chamando `cy.login(...)` e validando a **assertion**:
+**Exemplo 4.3: Chamando o Custom Command no Teste e Validando as Assertions (`cypress/e2e/login-com-command.cy.js`)**
+Agora veja como o arquivo de teste fica limpo, legível (**Clean Code**) e cobre tanto credenciais inválidas quanto **campos obrigatórios sem preencher** passando string vazia `""`:
 
 ```javascript
 // Linha 1: Agrupa a suíte de testes de Login refatorada com Custom Command
@@ -446,7 +455,7 @@ describe("Funcionalidade: Login (Com Custom Command)", () => {
     cy.visit("/login");
   });
 
-  // Linha 5: Cenário 1 — chama o Custom Command em apenas 1 linha e valida a assertion
+  // Linha 5: Cenário 1 — credenciais inválidas (ambos os parâmetros preenchidos)
   it("Deve exibir alerta de erro ao informar credenciais inválidas", () => {
     // Linha 6: Reutiliza o fluxo encapsulado em commands.js passando os dados por parâmetro
     cy.login("invalido@qa.com", "senhaErrada");
@@ -457,15 +466,37 @@ describe("Funcionalidade: Login (Com Custom Command)", () => {
       .and("contain", "Email e/ou senha inválidos");
   });
 
-  // Linha 13: Cenário 2 — reaproveita o mesmo comando com outros dados, sem duplicar seletores
-  it("Deve exibir alerta de erro ao tentar logar com e-mail não cadastrado", () => {
-    // Linha 14: Chama o mesmo cy.login() com outra massa de dados
-    cy.login("nao.cadastrado@qa.com", "123456");
+  // Linha 13: Cenário 2 — campo e-mail sem preencher (passando "" no 1º parâmetro)
+  it("Deve exibir erro quando o campo E-mail não for preenchido", () => {
+    // Linha 14: Passa string vazia "" no email (o "if" pula o .type()) e preenche apenas a senha
+    cy.login("", "123456");
 
-    // Linha 16: Assertion validando o comportamento esperado da aplicação
+    // Linha 16: Assertion validando a mensagem de campo obrigatório
+    cy.get(".alert").should("be.visible").and("contain", "Email é obrigatório");
+  });
+
+  // Linha 21: Cenário 3 — campo senha sem preencher (passando "" no 2º parâmetro)
+  it("Deve exibir erro quando o campo Senha não for preenchido", () => {
+    // Linha 22: Preenche apenas o email e passa string vazia "" na senha
+    cy.login("qa@teste.com", "");
+
+    // Linha 24: Assertion validando a mensagem de senha obrigatória
     cy.get(".alert")
       .should("be.visible")
-      .and("contain", "Email e/ou senha inválidos");
+      .and("contain", "Password é obrigatório");
+  });
+
+  // Linha 29: Cenário 4 — ambos os campos em branco (passando "" nos 2 parâmetros)
+  it("Deve exibir erros de obrigatoriedade ao clicar em Entrar com campos vazios", () => {
+    // Linha 30: Não preenche nenhum dos dois campos e dispara o clique em Entrar
+    cy.login("", "");
+
+    // Linha 32: Valida as duas mensagens de obrigatoriedade na tela
+    cy.get(".alert").should("be.visible").and("contain", "Email é obrigatório");
+
+    cy.get(".alert")
+      .should("be.visible")
+      .and("contain", "Password é obrigatório");
   });
 });
 ```
@@ -476,16 +507,18 @@ describe("Funcionalidade: Login (Com Custom Command)", () => {
 
 **Atividade 1 — Custom Command de Cadastro de Usuário (`cy.cadastrarUsuario`):**
 
-1. Abra o arquivo `cypress/support/commands.js` e crie um Custom Command chamado **`cy.cadastrarUsuario(nome, email, senha, isAdmin)`** que:
-   - Clique em `cy.contains("Cadastre-se")` (ou acesse `/cadastrarusuarios`);
-   - Preencha `[data-testid="nome"]`, `[data-testid="email"]` e `[data-testid="password"]`;
+1. Abra o arquivo `cypress/support/commands.js` e crie um Custom Command chamado **`cy.cadastrarUsuario(nome, email, senha, isAdmin)`** utilizando **`if`** para cada campo (permitindo também cenários negativos com campos vazios!):
+   - Acesse `/cadastrarusuarios` (ou clique em `cy.contains("Cadastre-se")`);
+   - Use `if (nome)`, `if (email)` e `if (senha)` antes dos respectivos `.type(...)` em `[data-testid="nome"]`, `[data-testid="email"]` e `[data-testid="password"]`;
    - Verifique com `if (isAdmin)` se deve marcar o checkbox `[data-testid="checkbox"]` com `.check()`;
    - Clique em `[data-testid="cadastrar"]`.
-2. Crie o arquivo **`cypress/e2e/cadastro-command.cy.js`** utilizando `beforeEach(() => { cy.visit("/login"); })`, chame `cy.cadastrarUsuario("Alexandre da Silva", \`qa.${Date.now()}@gmail.com\`, "123456", true)`e valide com`.should("be.visible")`a saudação`"Bem Vindo Alexandre da Silva"`e a URL`/admin/home`.
+2. Crie o arquivo **`cypress/e2e/cadastro-command.cy.js`** utilizando `beforeEach(() => { cy.visit("/login"); })`:
+   - **Cenário 1 (Positivo):** chame `cy.cadastrarUsuario("Alexandre da Silva", \`qa.${Date.now()}@gmail.com\`, "123456", true)`e valide com`.should("be.visible")`a saudação`"Bem Vindo Alexandre da Silva"`e a URL`/admin/home`.
+   - **Cenário 2 (Negativo — Nome em branco):** chame `cy.cadastrarUsuario("", \`qa.${Date.now()}@gmail.com\`, "123456", false)`e valide a mensagem`"Nome é obrigatório"`.
 
 **Atividade 2 — Custom Command de Cadastro de Produto (`cy.cadastrarProduto`):**
 
-1. No arquivo `cypress/support/commands.js`, crie um Custom Command chamado **`cy.cadastrarProduto(nome, preco, descricao, quantidade)`** que clique em `[data-testid="cadastrarProdutos"]`, preencha os 4 campos da tela e clique no botão de salvar (`[data-testid="cadastarProdutos"]` — atenção à grafia do `data-testid` no HTML do Front ServeRest!).
+1. No arquivo `cypress/support/commands.js`, crie um Custom Command chamado **`cy.cadastrarProduto(nome, preco, descricao, quantidade)`** (também protegendo os `.type(...)` com `if`) que clique em `[data-testid="cadastrarProdutos"]`, preencha os 4 campos da tela e clique no botão de salvar (`[data-testid="cadastarProdutos"]` — atenção à grafia do `data-testid` no HTML do Front ServeRest!).
 2. Crie o arquivo **`cypress/e2e/produto-command.cy.js`** utilizando `beforeEach(() => { cy.visit("/login"); })`.
 3. Dentro do `it(...)`, encadeie **`cy.cadastrarUsuario(...)`** (como administrador) e **`cy.cadastrarProduto(...)`** usando `Date.now()` no nome do produto, e valide com assertion que o produto cadastrado está visível na tabela de listagem (`cy.contains(nomeProduto).should("be.visible")`).
 
@@ -493,7 +526,7 @@ describe("Funcionalidade: Login (Com Custom Command)", () => {
 
 - **Módulo 04 — Organização, Clean Code e Reuso com Custom Commands:**
   <br>
-  _(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+  [![Sprint 08 | Módulo 04: Clean Code e Reuso no Cypress com Custom Commands (Cypress.Commands.add)](https://img.youtube.com/vi/ef0gE--vGjA/maxresdefault.jpg)](https://youtu.be/ef0gE--vGjA)
 
 ---
 
