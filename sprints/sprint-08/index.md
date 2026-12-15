@@ -530,71 +530,199 @@ describe("Funcionalidade: Login (Com Custom Command)", () => {
 
 ---
 
-### 📖 Módulo 5: Massa de Dados Dinâmica com Fixtures e `@faker-js/faker`
+### 📖 Módulo 5: Massa de Dados Estática com Fixtures e Dinâmica com `@faker-js/faker`
 
-#### 1. Fixtures (Dados Estáticos) vs. `@faker-js/faker` (Dados Dinâmicos)
+#### 1. Fundamentos de Gestão de Massa de Dados (_Test Data Management_)
 
-- **Fixtures (`cypress/fixtures/*.json`):** Arquivos JSON ideais para massas de dados fixas e controladas, como mensagens de erro esperadas, perfis padrão ou configurações de ambiente, carregados via `cy.fixture("nomeArquivo")`.
-- **`@faker-js/faker`:** Biblioteca essencial na automação moderna para gerar nomes, e-mails, senhas e produtos **únicos a cada execução**. No Front ServeRest, tentar cadastrar o mesmo e-mail duas vezes gera o erro _"Este email já está sendo usado"_. Com o Faker, seus testes rodam quantas vezes você quiser sem colisão de dados!
+Na engenharia de qualidade e automação de testes, **a qualidade da massa de dados determina a confiabilidade da suíte**. Um dos erros mais comuns em projetos iniciantes é misturar dados fixos (_hardcoded_) diretamente dentro dos scripts de teste, o que gera fragilidade, acoplamento e falhas intermitentes (_flaky tests_).
 
-**Instalação do Faker:**
+Para construir uma automação escalável e profissional, dividimos nossa estratégia de dados em duas abordagens complementares:
+
+##### A) Dados Estáticos e Previsíveis — Fixtures (`cypress/fixtures/*.json`)
+
+- **O que são:** Arquivos estruturados em formato **JSON** (_JavaScript Object Notation_) armazenados na pasta nativa `cypress/fixtures/`. Eles funcionam como uma fonte única da verdade (_Single Source of Truth_) para informações que **não mudam** entre as execuções.
+- **Quando utilizar:**
+  - Credenciais de usuários previamente cadastrados ou inválidos padrão;
+  - Cenários negativos com campos vazios (`""`) ou formatos incorretos;
+  - Textos de mensagens de sucesso, alerta ou validação esperadas pela regra de negócio (evitando _strings_ espalhadas pelos testes).
+- **Como o Cypress carrega:** Através do comando assíncrono **`cy.fixture("nomeDoArquivo")`** (sem necessidade da extensão `.json`), que lê o arquivo e entrega o objeto JavaScript dentro de um bloco `.then((dados) => { ... })`.
+
+##### B) Dados Dinâmicos e Únicos — Biblioteca `@faker-js/faker`
+
+- **O que é:** Uma biblioteca JavaScript amplamente adotada no mercado para gerar dados sintéticos realistas (nomes completos, e-mails, senhas, preços, descrições, endereços, CPFs, etc.) a cada execução.
+- **O Princípio da Idempotência na Automação:** Um teste automatizado deve ser **idempotente** — ou seja, capaz de ser executado 1, 10 ou 1.000 vezes seguidas em esteiras de CI/CD produzindo sempre o mesmo resultado, sem depender de limpeza manual de banco de dados. No **Front ServeRest**, tentar cadastrar o mesmo e-mail duas vezes gera o erro de regra de negócio `"Este email já está sendo usado"`. Com o `@faker-js/faker`, cada execução cria uma identidade única, eliminando colisões de dados.
+- **Localização (_Locale_):** Ao importar `fakerPT_BR`, garantimos que nomes, sobrenomes e dados sigam o padrão brasileiro.
+
+##### C) Encapsulamento e Clean Code nos Custom Commands
+
+- **Separação de Responsabilidades:** Em vez de importar o Faker e declarar variáveis de massa dentro de cada arquivo `.cy.js`, centralizamos a geração de dados dentro dos **Custom Commands** (`cypress/support/commands.js`).
+- **Flexibilidade com Objeto de Sobrescrita (`dados = {}`) e Operador `??` (_Nullish Coalescing_):**
+  - Ao definir parâmetros como `dados = {}` e usar `dados.nome ?? faker.person.fullName()`, o comando gera valores aleatórios automaticamente quando chamado sem argumentos (`cy.cadastrarUsuario()`), mas **respeita exatamente o valor passado** quando precisamos testar uma exceção — inclusive strings vazias (`{ nome: "" }`), pois o operador `??` só substitui valores `null` ou `undefined` (diferente do operador `||`, que trataria `""` como falso).
+
+**Instalação do `@faker-js/faker` como dependência de desenvolvimento:**
 
 ```bash
 npm install @faker-js/faker --save-dev
 ```
 
-**Exemplo 5.1: Usando Fixture para Dados Fixos (`cypress/fixtures/mensagens.json`)**
+---
+
+#### 2. Exemplos Práticos Comentados Linha a Linha
+
+**Exemplo 5.1: Criando a Fixture de Usuários (`cypress/fixtures/usuarios.json`)**
+Centralize as massas estáticas e mensagens esperadas fora dos arquivos de teste:
 
 ```json
 {
-  "cadastroSucesso": "Cadastro realizado com sucesso",
-  "loginInvalido": "Email e/ou senha inválidos"
+  "invalido": {
+    "email": "invalido@qa.com",
+    "senha": "senhaErrada",
+    "mensagemErro": "Email e/ou senha inválidos"
+  },
+  "emailVazio": {
+    "email": "",
+    "senha": "123456",
+    "mensagemErro": "Email é obrigatório"
+  }
 }
 ```
 
-**Exemplo 5.2: Cadastro 100% Dinâmico com `@faker-js/faker` + `cy.fixture()` (`cypress/e2e/cadastro-dinamico.cy.js`)**
+---
+
+**Exemplo 5.2: Evoluindo `cypress/support/commands.js` com Proteção `if` e `@faker-js/faker`**
+
+> 💡 **Por que utilizar `if` antes de `.type()`?**  
+> No Cypress, executar `.type("")` com uma string vazia lança um erro nativo (`cy.type() cannot accept an empty string`). Ao proteger cada `.type()` com `if`, permitimos testar campos obrigatórios em branco (`""`) sem quebrar o comando.
 
 ```javascript
-import { faker } from "@faker-js/faker";
+// Linha 1: Importa o Faker em Português do Brasil uma única vez no commands.js
+import { fakerPT_BR as faker } from "@faker-js/faker";
 
-describe("Cadastro de Usuário com Massa Dinâmica", () => {
-  it("Deve cadastrar um novo usuário administrador com sucesso", () => {
-    // Gera dados únicos a cada execução do teste
-    const nomeAleatorio = faker.person.fullName();
-    const emailAleatorio = faker.internet.email();
-    const senhaAleatoria = faker.internet.password({ length: 8 });
+// Linha 4: Custom Command de Login evoluído com proteção "if" para campos vazios
+Cypress.Commands.add("login", (email, senha) => {
+  if (email) {
+    cy.get('[data-testid="email"]').type(email);
+  }
+  if (senha) {
+    cy.get('[data-testid="senha"]').type(senha);
+  }
+  cy.get('[data-testid="entrar"]').click();
+});
 
-    cy.visit("/cadastrarusuarios");
+// Linha 16: Custom Command de Cadastro com massa dinâmica via Faker e opção de sobrescrita
+Cypress.Commands.add("cadastrarUsuario", (dados = {}) => {
+  // Gera valores únicos via Faker por padrão, mas permite sobrescrever qualquer campo
+  const nome = dados.nome ?? faker.person.fullName();
+  const email = dados.email ?? faker.internet.email();
+  const senha = dados.senha ?? faker.internet.password({ length: 8 });
+  const isAdmin = dados.isAdmin ?? true;
 
-    cy.get('[data-testid="nome"]').type(nomeAleatorio);
-    cy.get('[data-testid="email"]').type(emailAleatorio);
-    cy.get('[data-testid="password"]').type(senhaAleatoria);
-    cy.get('[data-testid="checkbox"]').check(); // Marca como Administrador
-    cy.get('[data-testid="cadastrar"]').click();
+  cy.contains("Cadastre-se").click();
 
-    // Valida a mensagem usando o arquivo de Fixture
-    cy.fixture("mensagens").then((msg) => {
-      cy.get(".alert").should("be.visible").and("contain", msg.cadastroSucesso);
+  if (nome) {
+    cy.get('[data-testid="nome"]').type(nome);
+  }
+  if (email) {
+    cy.get('[data-testid="email"]').type(email);
+  }
+  if (senha) {
+    cy.get('[data-testid="password"]').type(senha);
+  }
+  if (isAdmin) {
+    cy.get('[data-testid="checkbox"]').check();
+  }
+
+  cy.get('[data-testid="cadastrar"]').click();
+});
+```
+
+---
+
+**Exemplo 5.3: Utilizando Fixtures e `cy.login()` no Teste (`cypress/e2e/login-fixture.cy.js`)**
+
+```javascript
+// Linha 1: Suíte de testes de Login utilizando Fixture e Custom Command
+describe("Funcionalidade: Login com Fixtures — Front ServeRest", () => {
+  beforeEach(() => {
+    cy.visit("/login");
+  });
+
+  it("Deve exibir erro ao informar credenciais inválidas da Fixture", () => {
+    cy.fixture("usuarios").then((dados) => {
+      cy.login(dados.invalido.email, dados.invalido.senha);
+
+      cy.get(".alert")
+        .should("be.visible")
+        .and("contain", dados.invalido.mensagemErro);
+    });
+  });
+
+  it("Deve exibir erro quando o campo E-mail não for preenchido", () => {
+    cy.fixture("usuarios").then((dados) => {
+      cy.login(dados.emailVazio.email, dados.emailVazio.senha);
+
+      cy.get(".alert")
+        .should("be.visible")
+        .and("contain", dados.emailVazio.mensagemErro);
     });
   });
 });
 ```
 
+---
+
+**Exemplo 5.4: Cadastro Dinâmico Chamando o Custom Command com Faker (`cypress/e2e/cadastro-faker.cy.js`)**
+
+```javascript
+// Linha 1: Suíte de testes de Cadastro com massa dinâmica encapsulada no Custom Command
+describe("Funcionalidade: Cadastro Dinâmico com Faker — Front ServeRest", () => {
+  beforeEach(() => {
+    cy.visit("/login");
+  });
+
+  it("Deve cadastrar um novo usuário administrador com massa gerada pelo Faker", () => {
+    // Gera nome, e-mail e senha únicos automaticamente nos bastidores
+    cy.cadastrarUsuario();
+
+    cy.get(".alert")
+      .should("be.visible")
+      .and("contain", "Cadastro realizado com sucesso");
+
+    cy.url().should("include", "/admin/home");
+  });
+
+  it("Deve exibir erro ao tentar cadastrar usuário sem preencher o Nome", () => {
+    // Sobrescreve apenas o nome como vazio "" e mantém e-mail e senha dinâmicos via Faker
+    cy.cadastrarUsuario({ nome: "" });
+
+    cy.get(".alert").should("be.visible").and("contain", "Nome é obrigatório");
+  });
+});
+```
+
+---
+
 #### 📝 Atividades Práticas — Módulo 5
 
-**Atividade 1 — Cadastro Dinâmico de Usuário Comum:**
+**Atividade 1 — Cenário de Senha Vazia com Fixture (`usuarios.json` + `cy.login`):**
 
-1. Instale o `@faker-js/faker` no projeto (`npm install @faker-js/faker --save-dev`).
-2. Crie um teste que cadastre um usuário **comum** (sem marcar o checkbox de administrador) usando `faker.person.fullName()`, `faker.internet.email()` e `faker.internet.password()`, validando o redirecionamento para a loja (`/home`).
+1. Abra o arquivo **`cypress/fixtures/usuarios.json`** e adicione um terceiro bloco chamado **`"senhaVazia"`**, contendo `"email": "qa@teste.com"`, `"senha": ""` e `"mensagemErro": "Password é obrigatório"`.
+2. No arquivo **`cypress/e2e/login-fixture.cy.js`**, crie um terceiro cenário **`it(...)`** que carregue a fixture com `cy.fixture("usuarios")`, chame **`cy.login(dados.senhaVazia.email, dados.senhaVazia.senha)`** e valide a mensagem de erro utilizando **`dados.senhaVazia.mensagemErro`**.
 
-**Atividade 2 — Fixture de Credenciais Inválidas:**
+**Atividade 2 — Cadastro Dinâmico de Usuário Comum e Produto Encadeados:**
 
-1. Crie um arquivo `cypress/fixtures/usuarios.json` contendo um objeto `usuarioInvalido` com `email` e `senha`.
-2. Crie um cenário de login que carregue os dados via `cy.fixture("usuarios")`, tente realizar login e valide a mensagem de erro utilizando a fixture `mensagens.json`.
+1. No arquivo **`cypress/e2e/cadastro-faker.cy.js`**, crie um cenário chamando **`cy.cadastrarUsuario({ isAdmin: false })`** (para cadastrar como usuário comum) e valide a mensagem `"Cadastro realizado com sucesso"` e o redirecionamento para `/home`.
+2. No arquivo **`cypress/support/commands.js`**, crie o comando **`cy.cadastrarProduto(dados = {})`** utilizando `faker.commerce.productName()`, `faker.commerce.price({ min: 50, max: 500, dec: 0 })`, `faker.commerce.productDescription()` e `faker.number.int({ min: 1, max: 50 }).toString()` (lembrando do seletor `[data-testid="cadastarProdutos"]` no botão salvar). Crie um teste encadeando `cy.cadastrarUsuario()` e `cy.cadastrarProduto()` validando o redirecionamento para `/admin/listarprodutos`.
 
-📹 **Assista à aula prática e demonstração do Módulo 5:**
-<br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+📹 **Assista às aulas práticas e demonstrações do Módulo 5:**
+
+- **Módulo 05 (Parte 1) — Massa de Dados Estática com Fixtures (`cy.fixture`) e Evolução do `cy.login()`:**
+  <br>
+  [![Sprint 08 | Módulo 05 (Parte 1): Massa de Dados Estática com Fixtures (cy.fixture) e Evolução do cy.login()](https://img.youtube.com/vi/eToPO3Kl_zc/maxresdefault.jpg)](https://youtu.be/eToPO3Kl_zc)
+
+- **Módulo 05 (Parte 2) — Massa de Dados Dinâmica com `@faker-js/faker` nos Custom Commands:**
+  <br>
+  _(Espaço reservado para inserção do vídeo e thumbnail da Parte 2 do Módulo 5)_
 
 ---
 
