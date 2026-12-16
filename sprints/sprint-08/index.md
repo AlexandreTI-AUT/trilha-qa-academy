@@ -726,7 +726,150 @@ describe("Funcionalidade: Cadastro Dinâmico com Faker — Front ServeRest", () 
 
 ---
 
-### 🏆 Módulo 6: Projeto Final — Suíte E2E Automatizada do Front ServeRest com Cypress
+### 📖 Módulo 6: Execução Headless e Relatórios Profissionais com Allure Report
+
+#### 1. A Importância de um Relatório de Testes e Por que o Allure é Referência no Mercado?
+
+Na engenharia de qualidade moderna, **um teste automatizado que roda apenas na máquina do QA não gera visibilidade para o time**. Quando uma suíte cresce para dezenas ou centenas de cenários executados em esteiras de **CI/CD** (GitHub Actions, Jenkins, Azure DevOps, GitLab CI), os logs de texto puro no terminal se tornam difíceis de interpretar — especialmente para Product Owners, Tech Leads e desenvolvedores.
+
+É nesse cenário que um relatório estruturado se torna indispensável:
+
+- **Visibilidade e Rastreabilidade:** Traduz execuções técnicas em métricas claras de negócio (taxa de aprovação, falhas por funcionalidade, tempo médio de execução e histórico de regressão).
+- **Diagnóstico Rápido de Falhas (Triagem):** Permite identificar em segundos se uma quebra ocorreu por bug real na aplicação, instabilidade de ambiente ou falha no próprio script — exibindo _stack trace_ detalhado, passos executados e **screenshots/vídeos automáticos** no exato momento do erro.
+- **Por que escolher o Allure Report?**
+  - É **open-source**, gratuito e amplamente adotado pelas principais empresas de tecnologia do mundo;
+  - Possui interface web interativa e moderna, organizando os testes por **Suítes (`describe`)**, **Comportamentos** e **Gráficos de Tendência**;
+  - Integra-se nativamente com o Cypress moderno através do adaptador oficial **`allure-cypress`**, sem depender de plugins legados abandonados.
+
+---
+
+#### 2. Execução em Modo Headless (`npx cypress run`) vs. Modo Interativo (`npx cypress open`)
+
+Até o Módulo 5, utilizamos o comando `npx cypress open` para abrir a interface gráfica do Test Runner e acompanhar os testes visualmente durante o desenvolvimento. Porém, em servidores de integração contínua (CI/CD) ou na geração de relatórios em lote, utilizamos o **Modo Headless**:
+
+- **O que é o Modo Headless?** É a execução completa dos testes pelo terminal **sem abrir a janela visual do navegador** (o navegador roda em segundo plano).
+- **Principais Vantagens:**
+  - **Velocidade:** Consome muito menos memória RAM e CPU, executando toda a suíte significativamente mais rápido;
+  - **Automação em Esteiras (CI/CD):** Permite rodar os testes automaticamente a cada _Pull Request_ ou _deploy_ em servidores Linux sem interface gráfica;
+  - **Evidências Automáticas:** Ao rodar via `npx cypress run`, o Cypress captura automaticamente **screenshots** de qualquer teste que falhar (`cypress/screenshots/`) — evidências que o Allure anexa diretamente dentro do relatório!
+
+---
+
+#### 3. Instalação e Configuração Passo a Passo do Allure Report
+
+> ⚠️ **Pré-requisito obrigatório:** O gerador visual do Allure exige o **Java (JDK 8 ou superior)** instalado na máquina para compilar o relatório HTML. Você pode verificar no terminal digitando `java -version`.  
+> 📄 **Material de Apoio:** [Baixar Guia de Instalação do Java (JDK) para Allure Report (PDF)](<./Guia%20de%20Instala%C3%A7%C3%A3o%20do%20Java%20(JDK)%20para%20Allure%20Report.pdf>)
+
+**Passo 1 — Instalar os pacotes do Allure no projeto:**
+No terminal integrado do VS Code, instale o adaptador oficial do Cypress (`allure-cypress`) e a ferramenta de linha de comando (`allure-commandline`) como dependências de desenvolvimento:
+
+```bash
+npm install allure-cypress allure-commandline --save-dev
+```
+
+---
+
+**Passo 2 — Configurar o `cypress.config.js` (Eventos de Node):**
+Abra o arquivo **`cypress.config.js`** na raiz do projeto, importe o `allureCypress` e registre-o dentro da função `setupNodeEvents`:
+
+```javascript
+// Linha 1: Importa a função defineConfig nativa do Cypress
+const { defineConfig } = require("cypress");
+// Linha 2: Importa o plugin oficial do Allure para Cypress
+const { allureCypress } = require("allure-cypress/reporter");
+
+module.exports = defineConfig({
+  e2e: {
+    // Linha 7: Mantém a baseUrl do Front ServeRest configurada nos módulos anteriores
+    baseUrl: "[https://front.serverest.dev](https://front.serverest.dev)",
+
+    // Linha 10: Configura os eventos de Node para capturar os resultados de cada teste
+    setupNodeEvents(on, config) {
+      // Linha 12: Inicializa o Allure Report salvando os dados brutos na pasta "allure-results"
+      allureCypress(on, config, {
+        resultsDir: "allure-results",
+      });
+      return config;
+    },
+  },
+});
+```
+
+---
+
+**Passo 3 — Importar o Allure no `cypress/support/e2e.js`:**
+Abra o arquivo **`cypress/support/e2e.js`** (que é carregado automaticamente antes de todas as suítes) e adicione a importação do Allure para que cada comando do Cypress (`cy.visit`, `cy.login`, `cy.get`, `.should`) seja registrado como um passo detalhado no relatório:
+
+```javascript
+// Linha 1: Importa os Custom Commands criados nos Módulos 4 e 5
+import "./commands";
+
+// Linha 4: Habilita a coleta de passos, logs e screenshots pelo Allure Report
+import "allure-cypress";
+```
+
+---
+
+**Passo 4 — Configurar Scripts no `package.json` e Ignorar Pastas no `.gitignore`:**
+
+1. No arquivo **`.gitignore`**, adicione as pastas geradas automaticamente para não subir arquivos temporários ao GitHub:
+   ```text
+   allure-results/
+   allure-report/
+   cypress/screenshots/
+   cypress/videos/
+   ```
+2. No arquivo **`package.json`**, adicione os atalhos dentro de `"scripts"` para facilitar a execução:
+   ```json
+   "scripts": {
+     "cy:open": "cypress open",
+     "cy:run": "cypress run",
+     "allure:generate": "allure generate allure-results --clean -o allure-report",
+     "allure:open": "allure open allure-report"
+   }
+   ```
+
+---
+
+**Passo 5 — Executar em Modo Headless e Gerar o Relatório Visual:**
+Com tudo configurado, basta rodar os 3 comandos em sequência no terminal:
+
+```bash
+# 1. Executa toda a suíte em modo Headless e gera os dados brutos em allure-results/
+npm run cy:run
+
+# 2. Compila os dados brutos em um relatório HTML interativo em allure-report/
+npm run allure:generate
+
+# 3. Abre o dashboard do Allure Report automaticamente no navegador
+npm run allure:open
+```
+
+---
+
+#### 📝 Atividades Práticas — Módulo 6
+
+**Atividade 1 — Configuração e Geração do Primeiro Relatório:**
+
+1. Instale as dependências `allure-cypress` e `allure-commandline` no seu projeto.
+2. Configure o **`cypress.config.js`**, o **`cypress/support/e2e.js`** e os scripts no **`package.json`**.
+3. Execute toda a suíte em modo Headless (`npm run cy:run`), gere o relatório (`npm run allure:generate`) e abra no navegador (`npm run allure:open`), explorando as abas **Overview**, **Suites** e **Graphs**.
+
+**Atividade 2 — Validando Evidência de Falha (Screenshot Automático no Allure):**
+
+1. Propositalmente, altere uma mensagem esperada em um dos testes (por exemplo, trocando `"Email e/ou senha inválidos"` por `"Mensagem incorreta"`).
+2. Rode `npm run cy:run` no terminal e gere novamente o relatório (`npm run allure:generate` + `npm run allure:open`).
+3. Abra o teste que falhou dentro da aba **Suites** do Allure Report, verifique o **log de erro** e a **captura de tela (Screenshot)** anexada automaticamente no passo da falha, e depois corrija o teste para deixar 100% verde novamente.
+
+📹 **Assista à aula prática e demonstração do Módulo 6:**
+
+- **Módulo 06 — Execução Headless e Relatórios Profissionais com Allure Report:**
+  <br>
+  _(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+
+  ***
+
+### 🏆 Módulo 7 Projeto Final — Suíte E2E Automatizada do Front ServeRest com Cypress
 
 📹 **Assista à aula prática e passo a passo do Projeto Final (Módulo 6):**
 <br>
