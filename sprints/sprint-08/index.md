@@ -722,7 +722,7 @@ describe("Funcionalidade: Cadastro Dinâmico com Faker — Front ServeRest", () 
 
 - **Módulo 05 (Parte 2) — Massa de Dados Dinâmica com `@faker-js/faker` nos Custom Commands:**
   <br>
-  _(Espaço reservado para inserção do vídeo e thumbnail da Parte 2 do Módulo 5)_
+  [![Sprint 08 | Módulo 05 (Parte 2): Massa de Dados Dinâmica com @faker-js/faker nos Custom Commands (Clean Code)](https://img.youtube.com/vi/h634aO2JNgA/maxresdefault.jpg)](https://youtu.be/h634aO2JNgA)
 
 ---
 
