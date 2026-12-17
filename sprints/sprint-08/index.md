@@ -865,7 +865,7 @@ npm run allure:open
 
 - **Módulo 06 — Execução Headless e Relatórios Profissionais com Allure Report:**
   <br>
-  _(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+  [![Sprint 08 | Módulo 06: Execução Headless (npx cypress run) e Relatórios Profissionais com Allure Report](https://img.youtube.com/vi/25lbWzFn07o/maxresdefault.jpg)](https://youtu.be/25lbWzFn07o)
 
   ***
 
