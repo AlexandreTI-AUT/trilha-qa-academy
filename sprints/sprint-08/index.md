@@ -869,17 +869,58 @@ npm run allure:open
 
   ***
 
-### 🏆 Módulo 7 Projeto Final — Suíte E2E Automatizada do Front ServeRest com Cypress
+### 🏆 Módulo 7: Projeto Final — Suíte E2E Automatizada do Front ServeRest com Cypress
 
-📹 **Assista à aula prática e passo a passo do Projeto Final (Módulo 6):**
+📹 **Assista ao vídeo de explicação do Projeto Final (Módulo 7):**
 <br>
 _(Espaço reservado para inserção do vídeo e thumbnail do Projeto Final)_
 
+---
+
 #### 🎯 Objetivo do Projeto
 
-Consolidar todos os conceitos da **Sprint 08** criando uma suíte completa de testes E2E automatizados em **Cypress** para a aplicação **Front ServeRest (`https://front.serverest.dev/`)**, aplicando seletores resilientes (`data-testid`), assertions com `should`/`expect`, **Custom Commands**, massa de dados dinâmica com **`@faker-js/faker`**, **Fixtures** e o fluxo profissional de **Git & GitHub**.
+Consolidar todos os pilares da **Sprint 08** criando um repositório de portfólio profissional com uma suíte completa de testes E2E automatizados em Cypress para os fluxos de **Login** e **Cadastro de Usuários** do **Front ServeRest** (`https://front.serverest.dev/login`), aplicando:
+
+- Seletores resilientes (`data-testid`);
+- _Assertions_ implícitas e explícitas (`should`, `and`, `expect`);
+- Reaproveitamento de código com **Custom Commands** e proteção `if` contra `cy.type("")`;
+- Massas estáticas com **Fixtures** (`cypress/fixtures/*.json`);
+- Massas dinâmicas e idempotentes com **`@faker-js/faker`** (`dados = {}` e operador `??`);
+- Execução **Headless** (`npx cypress run`) e relatório profissional com **Allure Report**.
+
+---
+
+#### 🗺️ Mapeamento de Cenários (O Que Deve Ser Automatizado)
+
+Abaixo está o mapeamento completo dos cenários de **Login** e **Cadastro de Usuários** da tela `https://front.serverest.dev/login`. Os itens com ⭐ são os **cenários obrigatórios** da entrega; os demais ficam como desafio extra para enriquecer o portfólio:
+
+##### 1. Fluxo de Login (`cypress/e2e/login.cy.js`)
+
+| ID            | Cenário                                | Tipo      | Dica de Implementação                                                                                                                                         |
+| :------------ | :------------------------------------- | :-------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **LOG-01** ⭐ | Login com credenciais inválidas        | Negativo  | Use `cy.fixture("usuarios")` + `cy.login(email, senha)` e valide o alerta `"Email e/ou senha inválidos"`.                                                     |
+| **LOG-02** ⭐ | Login com campo E-mail vazio           | Negativo  | Use `cy.login("", "123456")` (proteção `if`) e valide `"Email é obrigatório"`.                                                                                |
+| **LOG-03** ⭐ | Login com campo Senha vazio            | Negativo  | Use `cy.login("qa@teste.com", "")` e valide `"Password é obrigatório"`.                                                                                       |
+| **LOG-04** ⭐ | Login com usuário Administrador válido | Positivo  | Cadastre um usuário admin via `cy.cadastrarUsuario()` (ou via API/pré-requisito), faça login com `cy.login()` e valide o redirecionamento para `/admin/home`. |
+| **LOG-05**    | Login com usuário Comum válido         | Positivo  | Mesmo fluxo do LOG-04 com `{ isAdmin: false }`, validando o redirecionamento para `/home`.                                                                    |
+| **LOG-06**    | Navegação para tela de Cadastro        | Navegação | Clique em `"Cadastre-se"` e valide a URL `/cadastrarusuarios`.                                                                                                |
+
+##### 2. Fluxo de Cadastro de Usuários (`cypress/e2e/cadastro-usuarios.cy.js`)
+
+| ID            | Cenário                                | Tipo     | Dica de Implementação                                                                                                                       |
+| :------------ | :------------------------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| **CAD-01** ⭐ | Cadastro de novo usuário Administrador | Positivo | Chame `cy.cadastrarUsuario()` (Faker gera tudo nos bastidores), valide `"Cadastro realizado com sucesso"` e URL `/admin/home`.              |
+| **CAD-02** ⭐ | Cadastro de novo usuário Comum         | Positivo | Chame `cy.cadastrarUsuario({ isAdmin: false })`, valide `"Cadastro realizado com sucesso"` e URL `/home`.                                   |
+| **CAD-03** ⭐ | Cadastro sem preencher Nome            | Negativo | Chame `cy.cadastrarUsuario({ nome: "" })` e valide `"Nome é obrigatório"`.                                                                  |
+| **CAD-04** ⭐ | Cadastro sem preencher E-mail          | Negativo | Chame `cy.cadastrarUsuario({ email: "" })` e valide `"Email é obrigatório"`.                                                                |
+| **CAD-05** ⭐ | Cadastro sem preencher Senha           | Negativo | Chame `cy.cadastrarUsuario({ senha: "" })` e valide `"Password é obrigatório"`.                                                             |
+| **CAD-06**    | Cadastro com e-mail já existente       | Negativo | Cadastre um usuário com e-mail salvo em variável, tente cadastrar novamente com o mesmo e-mail e valide `"Este email já está sendo usado"`. |
+
+---
 
 #### 📂 Estrutura Esperada do Repositório
+
+Nome sugerido do repositório: **`sprint-08-cypress-e2e`**
 
 ```text
 sprint-08-cypress-e2e/
@@ -890,34 +931,179 @@ sprint-08-cypress-e2e/
 └── cypress/
     ├── e2e/
     │   ├── login.cy.js
-    │   ├── cadastro-usuarios.cy.js
-    │   └── cadastro-produtos.cy.js
+    │   └── cadastro-usuarios.cy.js
     ├── fixtures/
-    │   └── mensagens.json
+    │   └── usuarios.json
     └── support/
         ├── commands.js
         └── e2e.js
 ```
 
-#### 🛠️ Passo a Passo para Construir e Entregar o Projeto
+---
 
-1. **Repositório no GitHub:**
-   - Crie um repositório público chamado **`sprint-08-cypress-e2e`** com `README.md` e `.gitignore` (template **Node**, garantindo que `node_modules/`, `cypress/videos/` e `cypress/screenshots/` sejam ignorados).
-   - Clone o repositório e crie a branch de desenvolvimento **`feat/suite-e2e-serverest`**.
-2. **Configuração do Projeto:**
-   - Inicialize o projeto Node (`npm init -y`), instale o `cypress` e o `@faker-js/faker` como `devDependencies`.
-   - Configure `baseUrl: "https://front.serverest.dev"` no `cypress.config.js` e adicione o script `"cy:run": "cypress run"` no `package.json`.
-3. **Implementação dos Cenários E2E (Mínimo 4 cenários):**
-   - **Login (`login.cy.js`):**
-     1. Login com credenciais inválidas validando mensagem de alerta via `cy.fixture()`.
-     2. Login com usuário administrador válido redirecionando para `/admin/home`.
-   - **Cadastro de Usuários (`cadastro-usuarios.cy.js`):** 3. Cadastro de novo usuário administrador com dados gerados pelo `@faker-js/faker`.
-   - **Cadastro de Produtos (`cadastro-produtos.cy.js`):** 4. Utilizando um **Custom Command** (`cy.login(...)`), acessar o painel administrativo e cadastrar um novo produto dinâmico com `faker.commerce.productName()`.
-4. **Execução Headless e Documentação:**
-   - Rode toda a suíte via terminal com `npm run cy:run` e confirme que todos os testes passam (`All specs passed!`).
-   - Documente no `README.md` o objetivo do projeto, a lista de cenários automatizados e os comandos de instalação e execução (`npm install` e `npx cypress run`).
-5. **Pull Request e Merge:**
-   - Faça o commit, envie a branch `feat/suite-e2e-serverest` para o GitHub, abra o **Pull Request** e realize o **Merge** na `main`.
+#### 🛠️ Passo a Passo para Construir o Projeto
+
+##### Passo 1: Criar o Repositório e a Branch
+
+1. No GitHub, crie um repositório público chamado **`sprint-08-cypress-e2e`**.
+2. Clone o repositório localmente e crie sua branch de trabalho:
+   ```bash
+   git clone [https://github.com/SEU-USUARIO/sprint-08-cypress-e2e.git](https://github.com/SEU-USUARIO/sprint-08-cypress-e2e.git)
+   cd sprint-08-cypress-e2e
+   git checkout -b feat/suite-e2e-serverest
+   ```
+
+##### Passo 2: Inicializar o Projeto e Instalar as Dependências
+
+No terminal integrado do VS Code, execute:
+
+```bash
+# Inicializa o package.json
+npm init -y
+
+# Instala Cypress, Faker e Allure Report como dependências de desenvolvimento
+npm install cypress @faker-js/faker allure-cypress allure-commandline --save-dev
+```
+
+##### Passo 3: Configurar o `.gitignore`
+
+Crie ou edite o arquivo **`.gitignore`** na raiz do projeto para não versionar dependências pesadas nem arquivos temporários:
+
+```text
+node_modules/
+allure-results/
+allure-report/
+cypress/screenshots/
+cypress/videos/
+.env
+```
+
+##### Passo 4: Configurar `cypress.config.js`, `e2e.js` e `package.json`
+
+1. Em **`cypress.config.js`**, configure a `baseUrl` e o plugin do Allure:
+
+   ```javascript
+   const { defineConfig } = require("cypress");
+   const { allureCypress } = require("allure-cypress/reporter");
+
+   module.exports = defineConfig({
+     e2e: {
+       baseUrl: "[https://front.serverest.dev](https://front.serverest.dev)",
+       setupNodeEvents(on, config) {
+         allureCypress(on, config, { resultsDir: "allure-results" });
+         return config;
+       },
+     },
+   });
+   ```
+
+2. Em **`cypress/support/e2e.js`**, garanta as importações:
+   ```javascript
+   import "./commands";
+   import "allure-cypress";
+   ```
+3. Em **`package.json`**, adicione os atalhos dentro de `"scripts"`:
+   ```json
+   "scripts": {
+     "cy:open": "cypress open",
+     "cy:run": "cypress run",
+     "allure:generate": "allure generate allure-results --clean -o allure-report",
+     "allure:open": "allure open allure-report"
+   }
+   ```
+
+##### Passo 5: Reaproveitamento de Código (Custom Commands + Fixtures)
+
+1. Em **`cypress/fixtures/usuarios.json`**, centralize as massas estáticas e mensagens de erro (`invalido`, `emailVazio`, `senhaVazia`).
+2. Em **`cypress/support/commands.js`**, encapsule os comandos **`cy.login(email, senha)`** e **`cy.cadastrarUsuario(dados = {})`** com `fakerPT_BR`, operador `??` e proteção `if` em cada campo.
+3. Implemente os cenários mapeados nos arquivos **`cypress/e2e/login.cy.js`** e **`cypress/e2e/cadastro-usuarios.cy.js`**.
+
+##### Passo 6: Executar em Modo Headless e Gerar o Allure Report
+
+```bash
+# 1. Executa toda a suíte em modo Headless
+npm run cy:run
+
+# 2. Compila o relatório HTML do Allure
+npm run allure:generate
+
+# 3. Abre o dashboard interativo no navegador
+npm run allure:open
+```
+
+##### Passo 7: Commit, Pull Request e Merge no Seu Repositório
+
+```bash
+# Verifica os arquivos alterados (confira se node_modules e allure-results NÃO aparecem!)
+git status
+
+# Adiciona, realiza o commit e envia sua branch para o GitHub
+git add .
+git commit -m "feat: implementa suite E2E de login e cadastro com Cypress e Allure"
+git push -u origin feat/suite-e2e-serverest
+```
+
+No GitHub, abra um **Pull Request** da branch `feat/suite-e2e-serverest` para a `main`, revise suas alterações e realize o **Merge**.
+
+---
+
+#### 📄 Template Pronto de `README.md` para o Seu Repositório
+
+Copie e cole o modelo abaixo no `README.md` do seu projeto **`sprint-08-cypress-e2e`**, ajustando os seus dados:
+
+````markdown
+# 🧪 Automação de Testes E2E — Front ServeRest com Cypress
+
+Suíte de testes automatizados End-to-End (E2E) desenvolvida como Projeto Final da **Sprint 08 da Trilha QA Academy**, cobrindo os fluxos de **Login** e **Cadastro de Usuários** da aplicação [Front ServeRest](https://front.serverest.dev/).
+
+## 🛠️ Tecnologias Utilizadas
+
+- [Cypress](https://www.cypress.io/) — Framework de automação E2E
+- [@faker-js/faker](https://fakerjs.dev/) — Geração de massa de dados dinâmica e idempotente
+- [Allure Report](https://allurereport.org/) — Relatórios interativos de execução
+- JavaScript / Node.js
+
+## 📂 Estrutura do Projeto
+
+- `cypress/e2e/` — Specs de teste (`login.cy.js` e `cadastro-usuarios.cy.js`)
+- `cypress/fixtures/` — Massas de dados estáticas (`usuarios.json`)
+- `cypress/support/commands.js` — Custom Commands reutilizáveis (`cy.login` e `cy.cadastrarUsuario`)
+
+## ✅ Cenários Automatizados
+
+- **Login:** credenciais inválidas, e-mail vazio, senha vazia e login de administrador válido.
+- **Cadastro:** cadastro de administrador, usuário comum e validação de campos obrigatórios (nome, e-mail e senha).
+
+## 🚀 Como Executar o Projeto
+
+1. Clone o repositório e instale as dependências:
+   ```bash
+   git clone [https://github.com/SEU-USUARIO/sprint-08-cypress-e2e.git](https://github.com/SEU-USUARIO/sprint-08-cypress-e2e.git)
+   cd sprint-08-cypress-e2e
+   npm install
+   ```
+2. Execute os testes:
+   - **Modo Interativo:** `npm run cy:open`
+   - **Modo Headless:** `npm run cy:run`
+3. Gere e visualize o relatório Allure (requer Java JDK 8+):
+   ```bash
+   npm run allure:generate
+   npm run allure:open
+   ```
+
+## 👨‍💻 Autor
+
+Desenvolvido por **[Seu Nome]** — [LinkedIn](https://www.linkedin.com/in/SEU-LINKEDIN/)
+````
+
+---
+
+#### 🚫 Checklist Rápida Antes de Entregar (Boas Práticas)
+
+- [ ] Nenhum `it.only` ou `cy.wait(5000)` fixo esquecido nos testes;
+- [ ] Pastas `node_modules/`, `allure-results/`, `allure-report/`, `cypress/screenshots/` e `cypress/videos/` ignoradas no `.gitignore`;
+- [ ] Todos os testes passando em modo Headless (`npm run cy:run`);
+- [ ] `README.md` preenchido com instruções claras de execução.
 
 ---
 
@@ -929,5 +1115,5 @@ Após concluir o **Merge** do seu Pull Request na branch `main`, registre a entr
    👉 **[Enviar Projeto na Aba Issues](https://github.com/AlexandreTI-AUT/trilha-qa-academy/issues)**
 2. Clique no botão **`New issue`**.
 3. Preencha o título seguindo o padrão:  
-   `[Entrega Sprint 08] Cypress E2E - Seu Nome Completo`
-4. Na descrição, informe o link do seu repositório público (`sprint-08-cypress-e2e`) e o link do Pull Request mergeado na `main`, depois clique em **`Submit new issue`**.
+   `[Entrega Sprint 08] Projeto Cypress E2E - Seu Nome Completo`
+4. Na descrição, informe o link do seu repositório público (`sprint-08-cypress-e2e`) e o link do Pull Request mergeado na `main` (opcional: adicione um print do terminal com `All specs passed!` ou do dashboard do Allure Report), depois clique em **`Submit new issue`**.
