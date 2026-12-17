@@ -955,14 +955,20 @@ sprint-08-cypress-e2e/
 
 ##### Passo 2: Inicializar o Projeto e Instalar as Dependências
 
-No terminal integrado do VS Code, execute:
+No terminal integrado do VS Code, execute os comandos abaixo em sequência (todos como dependências de desenvolvimento `--save-dev`):
 
 ```bash
-# Inicializa o package.json
+# 1. Inicializa o package.json
 npm init -y
 
-# Instala Cypress, Faker e Allure Report como dependências de desenvolvimento
-npm install cypress @faker-js/faker allure-cypress allure-commandline --save-dev
+# 2. Instala o Cypress na versão 16.5 (a mesma utilizada em toda a Sprint 08)
+npm install cypress@16.5 --save-dev
+
+# 3. Instala o @faker-js/faker para geração de massas dinâmicas e idempotentes
+npm install @faker-js/faker --save-dev
+
+# 4. Instala o Allure Report (adaptador oficial do Cypress + CLI)
+npm install allure-cypress allure-commandline --save-dev
 ```
 
 ##### Passo 3: Configurar o `.gitignore`
