@@ -873,7 +873,7 @@ npm run allure:open
 
 📹 **Assista ao vídeo de explicação do Projeto Final (Módulo 7):**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Projeto Final)_
+[![Sprint 08 | Módulo 07 (Projeto Final): Suíte E2E Automatizada do Front ServeRest com Cypress 16.5 e Allure Report](https://img.youtube.com/vi/2envqbKs4oY/maxresdefault.jpg)](https://youtu.be/2envqbKs4oY)
 
 ---
 
@@ -962,7 +962,7 @@ No terminal integrado do VS Code, execute os comandos abaixo em sequência (todo
 npm init -y
 
 # 2. Instala o Cypress na versão 16.5 (a mesma utilizada em toda a Sprint 08)
-npm install cypress@16.5 --save-dev
+npm install cypress@16.5.0 --save-dev
 
 # 3. Instala o @faker-js/faker para geração de massas dinâmicas e idempotentes
 npm install @faker-js/faker --save-dev
