@@ -1,0 +1,540 @@
+![Banner Trilha QA Academy](../../assets/images/banner-site.jpg)
+
+# 🚀 Sprint 09 — Automação de API com Cypress (ServeRest)
+
+Bem-vindo à **Sprint 09** da **Trilha QA Academy**!  
+Nesta sprint, vamos automatizar o **CRUD completo de Usuários** (`POST`, `GET`, `PUT` e `DELETE`) da API pública **ServeRest** usando **Cypress** (`cy.request`), aplicando as boas práticas da Sprint 08: **`@faker-js/faker`**, **Fixtures**, **Custom Commands**, execução **Headless**, **Allure Report** e entrega profissional via **GitHub Issues**.
+
+---
+
+## 🎯 Informações Gerais
+
+- **Aplicação Alvo (API):** `https://serverest.dev`
+- **Documentação Swagger:** [https://serverest.dev/swagger?lang=en](https://serverest.dev/swagger?lang=en)
+- **Repositório do Projeto Final:** `sprint-09-cypress-api`
+- **Tecnologias:** Cypress (`cy.request`), `@faker-js/faker`, Allure Report (`allure-cypress` + `allure-commandline`), Node.js, Git & GitHub.
+
+---
+
+## 📘 Módulo 01: Fundamentos de Automação de API e `cy.request()`
+
+### 🎯 Objetivo
+
+Entender a diferença entre testes E2E (UI) e testes de API, explorar os endpoints de `/usuarios` no Swagger do ServeRest e realizar a primeira requisição `GET /usuarios` com Cypress.
+
+### 📖 Conceito Teórico & Exemplo
+
+Enquanto nos testes **E2E (UI)** o Cypress interage com botões e campos da tela (`cy.visit`, `cy.get`, `cy.click`), nos testes de **API** ele envia requisições HTTP diretamente para o servidor usando **`cy.request()`** — o que torna a suíte **muito mais rápida, estável e independente da interface gráfica**.
+
+Um detalhe essencial ao testar cenários negativos (como `400` ou `404`) é usar **`failOnStatusCode: false`**. Sem essa opção, o Cypress falha o teste automaticamente sempre que a API retorna qualquer status fora da faixa `2xx`/`3xx`.
+
+```javascript
+// cypress/e2e/api/usuarios-get.cy.js
+
+// Agrupa os cenários de teste relacionados à consulta (GET) de usuários
+describe("API ServeRest - Consulta de Usuários", () => {
+  // Cenário positivo: listar todos os usuários cadastrados
+  it("Deve listar usuários cadastrados com sucesso", () => {
+    // Envia uma requisição HTTP para o servidor
+    cy.request({
+      // Define o verbo HTTP GET (usado para consultar dados)
+      method: "GET",
+      // Define o endpoint concatenado com a baseUrl do cypress.config.js
+      url: "/usuarios",
+      // Recebe o objeto de resposta (response) assim que a API responde
+    }).then((response) => {
+      // Valida que o código de status HTTP retornado é 200 (OK)
+      expect(response.status).to.eq(200);
+      // Valida que o campo "usuarios" no corpo da resposta é uma lista (array)
+      expect(response.body.usuarios).to.be.an("array");
+    });
+  });
+
+  // Cenário negativo: tentar buscar um usuário com ID que não existe
+  it("Deve retornar erro ao buscar usuário com ID inexistente", () => {
+    // Envia uma requisição HTTP GET para um ID inválido
+    cy.request({
+      // Define o verbo HTTP GET
+      method: "GET",
+      // Passa um ID fictício na URL
+      url: "/usuarios/id-inexistente-123",
+      // Impede o Cypress de quebrar o teste automaticamente ao receber erro 4xx/5xx
+      failOnStatusCode: false,
+      // Recebe a resposta da API para fazermos as validações do erro
+    }).then((response) => {
+      // Valida que o status retornado é 400 (Bad Request)
+      expect(response.status).to.eq(400);
+      // Valida a mensagem exata de erro devolvida pela API
+      expect(response.body.message).to.eq("Usuário não encontrado");
+    });
+  });
+});
+```
+
+### 🛠️ Atividades Práticas
+
+1. Explorar no Swagger os endpoints de **Usuários** (`GET`, `POST`, `GET /{_id}`, `PUT /{_id}`, `DELETE /{_id}`) e anotar os _status codes_ esperados.
+2. Configurar o projeto `sprint-09-cypress-api` com Cypress e definir `baseUrl: "https://serverest.dev"` no `cypress.config.js`.
+3. Criar o arquivo `cypress/e2e/api/usuarios-get.cy.js` e realizar um `GET /usuarios` validando `status === 200` e que a propriedade `usuarios` é um _array_.
+4. Validar um `GET /usuarios/{id}` com ID inexistente usando `failOnStatusCode: false`, conferindo `status === 400` e a mensagem `"Usuário não encontrado"`.
+
+📹 **Assista à aula prática e demonstração do Módulo 1:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+
+---
+
+## 📗 Módulo 02: Criando Usuários (`POST`) e Boas Práticas com `failOnStatusCode`
+
+### 🎯 Objetivo
+
+Automatizar a criação de usuários (`POST /usuarios`), validar `status 201`, capturar o `_id` gerado dinamicamente e testar cenários negativos.
+
+### 📖 Conceito Teórico & Exemplo
+
+O método HTTP **`POST`** é utilizado para **criar novos recursos** no servidor enviando os dados no campo **`body`** (payload JSON). No ServeRest, quando um usuário é criado com sucesso, a API retorna:
+
+- **Status Code `201 Created`**;
+- **`message`**: `"Cadastro realizado com sucesso"`;
+- **`_id`**: identificador único gerado pelo banco de dados.
+
+Além do contrato e do status, também podemos validar **performance básica** conferindo `response.duration` (tempo de resposta em milissegundos).
+
+```javascript
+// cypress/e2e/api/usuarios-post.cy.js
+
+// Agrupa os cenários de criação (POST) de usuários
+describe("API ServeRest - Cadastro de Usuários", () => {
+  // Cenário positivo: cadastrar um novo usuário válido
+  it("Deve cadastrar um novo usuário com sucesso", () => {
+    // Monta o objeto JSON (payload) que será enviado no corpo da requisição
+    const novoUsuario = {
+      // Nome completo do usuário
+      nome: "Maria QA",
+      // Gera um e-mail único usando o timestamp atual (Date.now()) para evitar duplicidade
+      email: `maria.qa.${Date.now()}@teste.com.br`,
+      // Senha do usuário
+      password: "teste",
+      // Flag exigida pela API como string ("true" para admin, "false" para comum)
+      administrador: "true",
+    };
+
+    // Envia a requisição HTTP POST para criar o usuário
+    cy.request({
+      // Define o verbo HTTP POST (usado para criar recursos)
+      method: "POST",
+      // Define o endpoint de cadastro de usuários
+      url: "/usuarios",
+      // Envia o objeto novoUsuario no corpo (body) da requisição
+      body: novoUsuario,
+      // Recebe a resposta da API após o processamento
+    }).then((response) => {
+      // Valida que o status retornado é 201 (Created)
+      expect(response.status).to.eq(201);
+      // Valida a mensagem de confirmação de cadastro
+      expect(response.body.message).to.eq("Cadastro realizado com sucesso");
+      // Valida que o corpo da resposta contém a propriedade "_id"
+      expect(response.body).to.have.property("_id");
+      // Valida que o tempo de resposta da API foi menor que 2000ms (2 segundos)
+      expect(response.duration).to.be.lessThan(2000);
+    });
+  });
+});
+```
+
+### 🛠️ Atividades Práticas
+
+1. Criar o arquivo `cypress/e2e/api/usuarios-post.cy.js` e cadastrar um usuário válido (`POST /usuarios`), validando `status === 201`, mensagem `"Cadastro realizado com sucesso"` e presença do campo `_id`.
+2. Testar o cadastro com **e-mail já existente** (`failOnStatusCode: false`), validando `status === 400` e `"Este email já está sendo usado"`.
+3. Testar o envio de payload com **campos obrigatórios vazios** (`nome`, `email`, `password` ou `administrador`), validando `status === 400` e as mensagens de erro retornadas.
+4. Validar o retorno do campo `administrador` (como `"true"` ou `"false"`) e conferir que o tempo de resposta da requisição (`response.duration`) está abaixo de um limite (ex.: `2000ms`).
+
+📹 **Assista à aula prática e demonstração do Módulo 2:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+
+---
+
+## 📙 Módulo 03: Ciclo CRUD Completo (`POST` → `GET` → `PUT` → `DELETE`)
+
+### 🎯 Objetivo
+
+Encadear requisições de forma idempotente (criando o próprio usuário antes de consultar, editar e excluir) sem depender de dados pré-existentes no servidor.
+
+### 📖 Conceito Teórico & Exemplo
+
+Um teste automatizado profissional precisa ser **independente e idempotente**: ele não deve depender de um usuário cadastrado manualmente ontem no banco. Para isso, aplicamos o **ciclo CRUD encadeado**:
+
+1. **`POST`** → cria o usuário e captura o `_id`;
+2. **`GET`** → consulta o usuário recém-criado usando esse `_id`;
+3. **`PUT`** → atualiza os dados do usuário usando o mesmo `_id`;
+4. **`DELETE`** → remove o usuário ao final para manter o ambiente limpo.
+
+```javascript
+// cypress/e2e/api/usuarios-crud.cy.js
+
+// Declara a variável que vai guardar o ID do usuário criado no POST
+let userId;
+
+// 1. POST: cria o usuário na API antes de consultar, editar e excluir
+cy.request("POST", "/usuarios", payload).then((resPost) => {
+  // Valida que o usuário foi criado (201 Created)
+  expect(resPost.status).to.eq(201);
+  // Armazena o _id gerado pela API na variável userId
+  userId = resPost.body._id;
+
+  // 2. GET: consulta o usuário recém-criado usando o ID salvo
+  cy.request("GET", `/usuarios/${userId}`).then((resGet) => {
+    // Valida que a consulta retornou sucesso (200 OK)
+    expect(resGet.status).to.eq(200);
+    // Confirma que o e-mail salvo no banco é o mesmo enviado no payload
+    expect(resGet.body.email).to.eq(payload.email);
+  });
+
+  // 3. PUT: atualiza o usuário mantendo os demais dados (...payload) e alterando o nome
+  cy.request("PUT", `/usuarios/${userId}`, {
+    // Copia todas as propriedades originais do objeto payload (spread operator)
+    ...payload,
+    // Sobrescreve apenas o campo "nome"
+    nome: "Usuário Atualizado QA",
+  }).then((resPut) => {
+    // Valida que a atualização retornou sucesso (200 OK)
+    expect(resPut.status).to.eq(200);
+    // Valida a mensagem de confirmação de alteração
+    expect(resPut.body.message).to.eq("Registro alterado com sucesso");
+  });
+
+  // 4. DELETE: remove o usuário ao final para manter o ambiente limpo
+  cy.request("DELETE", `/usuarios/${userId}`).then((resDelete) => {
+    // Valida que a exclusão retornou sucesso (200 OK)
+    expect(resDelete.status).to.eq(200);
+    // Valida a mensagem de confirmação de exclusão
+    expect(resDelete.body.message).to.eq("Registro excluído com sucesso");
+  });
+});
+```
+
+### 🛠️ Atividades Práticas
+
+1. No arquivo `cypress/e2e/api/usuarios-crud.cy.js`, criar um usuário via `POST /usuarios` e salvar o `response.body._id` em uma variável ou _alias_ (`cy.wrap(id).as('userId')`).
+2. Realizar um `GET /usuarios/{_id}` usando o ID salvo e validar que `nome`, `email` e `administrador` correspondem ao que foi criado.
+3. Realizar um `PUT /usuarios/{_id}` alterando o `nome` e validando `status === 200` e `"Registro alterado com sucesso"`.
+4. Realizar um `DELETE /usuarios/{_id}` validando `status === 200` e `"Registro excluído com sucesso"` (e confirmar em seguida com `GET` que o usuário não existe mais).
+
+📹 **Assista à aula prática e demonstração do Módulo 3:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 3)_
+
+---
+
+## 📕 Módulo 04: Massa de Dados Dinâmica (`@faker-js/faker`) e Fixtures
+
+### 🎯 Objetivo
+
+Eliminar e-mails _hardcoded_ usando `@faker-js/faker` (`fakerPT_BR`) e centralizar massas estáticas/mensagens esperadas em `cypress/fixtures/`.
+
+### 📖 Conceito Teórico & Exemplo
+
+Separar dados **dinâmicos** de dados **estáticos** evita quebra por e-mail duplicado e facilita a manutenção quando uma mensagem da API muda:
+
+- **`@faker-js/faker`**: gera nomes, e-mails e senhas únicos a cada execução (em português usando `fakerPT_BR`);
+- **Fixtures (`cypress/fixtures/mensagens-api.json`)**: centralizam textos e contratos esperados em um único arquivo JSON.
+
+```json
+// cypress/fixtures/mensagens-api.json
+{
+  // Mensagem esperada quando o POST cria um usuário com sucesso
+  "cadastroSucesso": "Cadastro realizado com sucesso",
+  // Mensagem esperada ao tentar cadastrar um e-mail já existente
+  "emailDuplicado": "Este email já está sendo usado",
+  // Mensagem esperada quando o PUT atualiza um usuário com sucesso
+  "registroAlterado": "Registro alterado com sucesso",
+  // Mensagem esperada quando o DELETE exclui um usuário com sucesso
+  "registroExcluido": "Registro excluído com sucesso",
+  // Mensagem esperada ao buscar um ID inexistente no GET
+  "usuarioNaoEncontrado": "Usuário não encontrado"
+}
+```
+
+```javascript
+// Importa a instância do Faker configurada para Português (Brasil)
+import { fakerPT_BR as faker } from "@faker-js/faker";
+
+// Cria o objeto de usuário com dados aleatórios e únicos a cada execução
+const usuario = {
+  // Gera um nome completo fictício em português
+  nome: faker.person.fullName(),
+  // Gera um endereço de e-mail único
+  email: faker.internet.email(),
+  // Gera uma senha aleatória com 8 caracteres
+  password: faker.internet.password({ length: 8 }),
+  // Define o usuário como administrador (formato string exigido pelo ServeRest)
+  administrador: "true",
+};
+```
+
+### 🛠️ Atividades Práticas
+
+1. Instalar o `@faker-js/faker` (`npm install @faker-js/faker --save-dev`) e criar uma função auxiliar ou factory para gerar payloads de usuário válidos em português (`fakerPT_BR`).
+2. Criar `cypress/fixtures/mensagens-api.json` contendo as mensagens esperadas da API (sucesso, e-mail duplicado, usuário não encontrado e campos obrigatórios).
+3. Refatorar os testes de `POST` e `PUT` para usar payloads dinâmicos do Faker e validar as mensagens usando `cy.fixture("mensagens-api")`.
+4. Executar a mesma spec 3 vezes seguidas no Test Runner e comprovar que nenhum teste quebra por conflito de e-mail duplicado (idempotência).
+
+📹 **Assista à aula prática e demonstração do Módulo 4:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+
+---
+
+## 📓 Módulo 05: Reaproveitamento com Custom Commands de API
+
+### 🎯 Objetivo
+
+Encapsular chamadas HTTP em Custom Commands limpos e reutilizáveis no `cypress/support/commands.js`, seguindo o padrão de parâmetros padrão (`dados = {}`) e operador `??`.
+
+### 📖 Conceito Teórico & Exemplo
+
+Em vez de repetir `cy.request({ method: "POST", url: "/usuarios", ... })` em dezenas de testes, encapsulamos cada operação em um **Custom Command**. O uso do parâmetro padrão **`dados = {}`** junto com o operador de coalescência nula **`??`** permite tanto criar um usuário totalmente aleatório (`cy.criarUsuarioApi()`) quanto sobrescrever apenas um campo específico (`cy.criarUsuarioApi({ email: "" })`).
+
+> **Dica:** Nos Custom Commands do Cypress, **não precisamos usar `return`** antes de `cy.request(...)` — o próprio Cypress gerencia e encadeia automaticamente o último comando enfileirado.
+
+```javascript
+// cypress/support/commands.js
+
+// Importa o Faker em português para gerar dados padrão quando não forem informados
+import { fakerPT_BR as faker } from "@faker-js/faker";
+
+// Comando customizado para criar usuário (POST /usuarios)
+// "dados = {}" evita erro caso o comando seja chamado sem argumentos
+Cypress.Commands.add("criarUsuarioApi", (dados = {}) => {
+  // Monta o payload usando o valor recebido em "dados" ou gerando via Faker com "??"
+  const payload = {
+    // Usa dados.nome se fornecido; caso contrário, gera um nome aleatório
+    nome: dados.nome ?? faker.person.fullName(),
+    // Usa dados.email se fornecido; caso contrário, gera um e-mail aleatório
+    email: dados.email ?? faker.internet.email(),
+    // Usa dados.password se fornecido; caso contrário, gera uma senha de 8 caracteres
+    password: dados.password ?? faker.internet.password({ length: 8 }),
+    // Usa dados.administrador se fornecido; caso contrário, assume "true"
+    administrador: dados.administrador ?? "true",
+  };
+
+  // Envia a requisição POST (sem necessidade de "return")
+  cy.request({
+    // Define o verbo HTTP POST
+    method: "POST",
+    // Define o endpoint de usuários
+    url: "/usuarios",
+    // Envia o payload montado no corpo da requisição
+    body: payload,
+    // Permite validar cenários de erro (ex.: 400) sem falhar o teste automaticamente
+    failOnStatusCode: false,
+  });
+});
+
+// Comando customizado para buscar usuário por ID (GET /usuarios/{id})
+Cypress.Commands.add("buscarUsuarioApi", (id) => {
+  // Envia a requisição GET usando o ID recebido por parâmetro
+  cy.request({
+    // Define o verbo HTTP GET
+    method: "GET",
+    // Concatena o ID na URL do endpoint
+    url: `/usuarios/${id}`,
+    // Permite validar cenários de usuário não encontrado (400)
+    failOnStatusCode: false,
+  });
+});
+
+// Comando customizado para atualizar usuário (PUT /usuarios/{id})
+Cypress.Commands.add("atualizarUsuarioApi", (id, dados = {}) => {
+  // Envia a requisição PUT para atualizar os dados do usuário
+  cy.request({
+    // Define o verbo HTTP PUT
+    method: "PUT",
+    // Concatena o ID na URL do endpoint
+    url: `/usuarios/${id}`,
+    // Envia os novos dados no corpo da requisição
+    body: dados,
+    // Permite validar cenários negativos sem quebrar automaticamente
+    failOnStatusCode: false,
+  });
+});
+
+// Comando customizado para deletar usuário (DELETE /usuarios/{id})
+Cypress.Commands.add("deletarUsuarioApi", (id) => {
+  // Envia a requisição DELETE para remover o usuário
+  cy.request({
+    // Define o verbo HTTP DELETE
+    method: "DELETE",
+    // Concatena o ID na URL do endpoint
+    url: `/usuarios/${id}`,
+    // Permite validar cenários negativos sem quebrar automaticamente
+    failOnStatusCode: false,
+  });
+});
+```
+
+### 🛠️ Atividades Práticas
+
+1. Criar o comando **`cy.criarUsuarioApi(dados = {})`** com `fakerPT_BR`, operador `??` e `failOnStatusCode: false`.
+2. Criar os comandos **`cy.buscarUsuarioApi(id)`**, **`cy.atualizarUsuarioApi(id, dados = {})`** e **`cy.deletarUsuarioApi(id)`**.
+3. Criar o comando **`cy.loginApi(email, password)`** (opcional/bônus para preparar o terreno para fluxos autenticados) e validar o retorno do `authorization` token.
+4. Refatorar o arquivo `usuarios-crud.cy.js` para usar exclusivamente os novos Custom Commands, deixando o código legível e enxuto.
+
+📹 **Assista à aula prática e demonstração do Módulo 5:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+
+---
+
+## 📒 Módulo 06: Execução Headless e Relatórios com Allure Report
+
+### 🎯 Objetivo
+
+Rodar toda a suíte de API em modo Headless pelo terminal (`npx cypress run` e `--spec`) e gerar o dashboard interativo no **Allure Report**.
+
+### 📖 Conceito Teórico & Exemplo
+
+No dia a dia e em esteiras de CI/CD, executamos os testes pelo terminal em **modo Headless** (`npx cypress run`), que dispensa a interface visual, é mais rápido e gera os arquivos de resultado que o **Allure Report** transforma em gráficos e relatórios detalhados de execução.
+
+```bash
+# Executa apenas um arquivo de teste específico usando --spec
+npx cypress run --spec "cypress/e2e/api/usuarios-crud.cy.js"
+
+# Executa toda a suíte de API usando o script configurado no package.json
+npm run cy:run
+
+# Compila os resultados brutos (allure-results/) em um relatório HTML (allure-report/)
+npm run allure:generate
+
+# Abre o dashboard interativo do Allure Report no navegador
+npm run allure:open
+```
+
+```json
+// Trecho do package.json
+"scripts": {
+  // Abre a interface gráfica do Cypress para desenvolvimento/debug
+  "cy:open": "cypress open",
+  // Executa todos os testes em modo Headless pelo terminal
+  "cy:run": "cypress run",
+  // Gera o relatório HTML do Allure limpando resultados anteriores (--clean)
+  "allure:generate": "allure generate allure-results --clean -o allure-report",
+  // Sobe um servidor local e abre o relatório Allure no navegador
+  "allure:open": "allure open allure-report"
+}
+```
+
+### 🛠️ Atividades Práticas
+
+1. Instalar `allure-cypress` e `allure-commandline` (`--save-dev`) e configurar `cypress.config.js`, `cypress/support/e2e.js` e `.gitignore`.
+2. Adicionar os scripts `cy:open`, `cy:run`, `allure:generate` e `allure:open` no `package.json`.
+3. Executar uma spec única com `--spec` (ex.: `npx cypress run --spec "cypress/e2e/api/usuarios-crud.cy.js"`) e depois toda a suíte com `npm run cy:run`.
+4. Gerar e abrir o dashboard (`npm run allure:generate` + `npm run allure:open`), verificando os tempos de execução e logs de cada requisição na aba _Suites_.
+
+📹 **Assista à aula prática e demonstração do Módulo 6:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+
+---
+
+## 🏆 Módulo 07: Projeto Final — Suíte de Automação de API (CRUD de Usuários)
+
+📹 **Assista ao vídeo de explicação do Projeto Final (Módulo 7):**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Projeto Final)_
+
+### 🎯 Objetivo do Projeto
+
+Consolidar toda a **Sprint 09** criando um repositório público de portfólio (`sprint-09-cypress-api`) com a automação completa do **CRUD de Usuários** do ServeRest, usando boas práticas de código, documentação clara e entrega via GitHub Issues.
+
+### 🛠️ Atividades Práticas
+
+1. Criar o repositório público `sprint-09-cypress-api`, criar a branch `feat/api-usuarios-serverest` e garantir `.gitignore` limpo (`node_modules/`, `allure-results/`, `allure-report/`).
+2. Garantir a implementação completa do CRUD de usuários (`POST`, `GET`, `PUT`, `DELETE`) com cenários positivos e negativos usando Custom Commands, `@faker-js/faker` e Fixtures.
+3. Executar `npm run cy:run`, gerar o Allure Report, preencher o `README.md` com instruções claras de instalação/execução e fazer _Pull Request_ + _Merge_ na `main`.
+4. Registrar a entrega oficial abrindo uma **Issue** em `AlexandreTI-AUT/trilha-qa-academy`.
+
+### 📂 Estrutura Esperada do Repositório
+
+```text
+sprint-09-cypress-api/
+├── .gitignore
+├── README.md
+├── package.json
+├── cypress.config.js
+└── cypress/
+    ├── e2e/
+    │   └── api/
+    │       ├── usuarios-get.cy.js
+    │       ├── usuarios-post.cy.js
+    │       └── usuarios-crud.cy.js
+    ├── fixtures/
+    │   └── mensagens-api.json
+    └── support/
+        ├── commands.js
+        └── e2e.js
+```
+
+### 📄 Template Pronto de `README.md` para o Seu Repositório
+
+Copie e cole o modelo abaixo no `README.md` do seu projeto **`sprint-09-cypress-api`**, ajustando os seus dados:
+
+````markdown
+# 🧪 Automação de Testes de API — ServeRest com Cypress
+
+Suíte de testes automatizados de API desenvolvida como Projeto Final da **Sprint 09 da Trilha QA Academy**, cobrindo o **CRUD completo de Usuários** (`POST`, `GET`, `PUT` e `DELETE`) da API [ServeRest](https://serverest.dev/).
+
+## 🛠️ Tecnologias Utilizadas
+
+- [Cypress](https://www.cypress.io/) (`cy.request`) — Framework de automação de testes
+- [@faker-js/faker](https://fakerjs.dev/) — Geração de massa de dados dinâmica e idempotente
+- [Allure Report](https://allurereport.org/) — Relatórios interativos de execução
+- JavaScript / Node.js
+
+## 📂 Estrutura do Projeto
+
+- `cypress/e2e/api/` — Specs de teste (`usuarios-get.cy.js`, `usuarios-post.cy.js` e `usuarios-crud.cy.js`)
+- `cypress/fixtures/` — Mensagens esperadas da API (`mensagens-api.json`)
+- `cypress/support/commands.js` — Custom Commands reutilizáveis (`cy.criarUsuarioApi`, `cy.buscarUsuarioApi`, `cy.atualizarUsuarioApi`, `cy.deletarUsuarioApi`)
+
+## ✅ Cenários Automatizados
+
+- **GET:** listagem de usuários (`200`) e busca por ID inexistente (`400`).
+- **POST:** criação de usuário válido (`201`), e-mail duplicado (`400`) e validação de campos obrigatórios (`400`).
+- **CRUD Completo:** `POST` → `GET` → `PUT` → `DELETE` de forma idempotente.
+
+## 🚀 Como Executar o Projeto
+
+1. Clone o repositório e instale as dependências:
+   ```bash
+   git clone https://github.com/SEU-USUARIO/sprint-09-cypress-api.git
+   cd sprint-09-cypress-api
+   npm install
+   ```
+2. Execute os testes:
+   - **Modo Interativo:** `npm run cy:open`
+   - **Modo Headless:** `npm run cy:run`
+3. Gere e visualize o relatório Allure (requer Java JDK 8+):
+   ```bash
+   npm run allure:generate
+   npm run allure:open
+   ```
+
+## 👨‍💻 Autor
+
+Desenvolvido por **[Seu Nome]** — [LinkedIn](https://www.linkedin.com/in/SEU-LINKEDIN/)
+````
+
+---
+
+### 🚀 Como Enviar seu Projeto para Aprovação
+
+Após concluir o **Merge** do seu Pull Request na branch `main`, registre a entrega oficial do seu projeto:
+
+1. Acesse a aba **Issues** do repositório oficial da Trilha QA Academy:  
+   👉 **[Enviar Projeto na Aba Issues](https://github.com/AlexandreTI-AUT/trilha-qa-academy/issues)**
+2. Clique no botão **`New issue`**.
+3. Preencha o título seguindo o padrão:  
+   `[Entrega Sprint 09] Projeto Cypress API - Seu Nome Completo`
+4. Na descrição, informe o link do seu repositório público (`sprint-09-cypress-api`) e o link do Pull Request mergeado na `main` (opcional: adicione um print do terminal com `All specs passed!` ou do dashboard do Allure Report), depois clique em **`Submit new issue`**.
