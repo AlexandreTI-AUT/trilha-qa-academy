@@ -20,13 +20,72 @@ Nesta sprint, vamos automatizar o **CRUD completo de Usuários** (`POST`, `GET`,
 
 ### 🎯 Objetivo
 
-Entender a diferença entre testes E2E (UI) e testes de API, explorar os endpoints de `/usuarios` no Swagger do ServeRest e realizar a primeira requisição `GET /usuarios` com Cypress.
+Entender a diferença entre testes E2E (UI) e testes de API, conhecer as opções do comando `cy.request()` conforme a documentação oficial do Cypress, explorar os endpoints de `/usuarios` no Swagger do ServeRest e realizar as primeiras requisições `GET /usuarios` com Cypress.
 
-### 📖 Conceito Teórico & Exemplo
+### 📖 Conceito Teórico
 
-Enquanto nos testes **E2E (UI)** o Cypress interage com botões e campos da tela (`cy.visit`, `cy.get`, `cy.click`), nos testes de **API** ele envia requisições HTTP diretamente para o servidor usando **`cy.request()`** — o que torna a suíte **muito mais rápida, estável e independente da interface gráfica**.
+Enquanto nos testes **E2E (UI)** o Cypress interage com botões e campos da tela (`cy.visit`, `cy.get`, `cy.click`), nos testes de **API** ele envia requisições HTTP diretamente para o servidor usando **`cy.request()`** — o que torna a suíte muito mais rápida, estável e independente da interface gráfica.
 
 Um detalhe essencial ao testar cenários negativos (como `400` ou `404`) é usar **`failOnStatusCode: false`**. Sem essa opção, o Cypress falha o teste automaticamente sempre que a API retorna qualquer status fora da faixa `2xx`/`3xx`.
+
+---
+
+### 🧰 Referência de API: `cy.request()` (Documentação Oficial)
+
+#### 1. Formas de Sintaxe
+
+- **`cy.request(url)`** — faz um `GET` simples direto na URL.
+- **`cy.request(url, body)`** — envia um `POST` (por padrão quando há `body`) com o payload.
+- **`cy.request(method, url, body)`** — forma resumida informando verbo HTTP, URL e corpo.
+- **`cy.request(options)`** — **forma recomendada** em projetos profissionais, passando um objeto completo de configuração.
+
+#### 2. Principais Opções (`options`) do `cy.request()`
+
+| Opção                          | Tipo / Padrão       | Para que serve nos testes de API                                                              |
+| :----------------------------- | :------------------ | :-------------------------------------------------------------------------------------------- |
+| **`method`**                   | `String` (`"GET"`)  | Define o verbo HTTP: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, etc.                    |
+| **`url`**                      | `String`            | Endpoint (concatenado com a `baseUrl` do `cypress.config.js`) ou URL completa.                |
+| **`body`**                     | `Object` / `String` | Payload (JSON) enviado em requisições `POST`, `PUT` ou `PATCH`.                               |
+| **`qs`**                       | `Object`            | _Query String Parameters_ (ex.: `qs: { administrador: "true" }` gera `?administrador=true`).  |
+| **`headers`**                  | `Object`            | Cabeçalhos HTTP (ex.: `Authorization: "Bearer token"`, `Content-Type: "application/json"`).   |
+| **`auth`**                     | `Object`            | Autenticação HTTP (ex.: `{ bearer: token }` ou `{ user, pass }`).                             |
+| **`failOnStatusCode`**         | `Boolean` (`true`)  | Se `false`, permite validar status de erro (`4xx`/`5xx`) sem quebrar o teste automaticamente. |
+| **`timeout`**                  | `Number` (`30000`)  | Tempo máximo de espera pela resposta (em milissegundos).                                      |
+| **`form`**                     | `Boolean` (`false`) | Envia o `body` no formato `application/x-www-form-urlencoded` quando `true`.                  |
+| **`followRedirect`**           | `Boolean` (`true`)  | Define se o Cypress deve seguir redirecionamentos (`3xx`) automaticamente.                    |
+| **`retryOnStatusCodeFailure`** | `Boolean` (`false`) | Permite tentar novamente a requisição caso receba erro `4xx`/`5xx`.                           |
+| **`retryOnNetworkFailure`**    | `Boolean` (`true`)  | Tenta novamente automaticamente em falhas de rede transitórias.                               |
+| **`log`**                      | `Boolean` (`true`)  | Exibe ou oculta a requisição no Command Log do Cypress.                                       |
+
+#### 3. Propriedades do Objeto `response`
+
+| Propriedade                   | Tipo                          | O que podemos validar                                                           |
+| :---------------------------- | :---------------------------- | :------------------------------------------------------------------------------ |
+| **`response.status`**         | `Number`                      | Código HTTP retornado (ex.: `200`, `201`, `400`, `401`, `404`).                 |
+| **`response.statusText`**     | `String`                      | Texto do status HTTP (ex.: `"OK"`, `"Created"`, `"Bad Request"`).               |
+| **`response.body`**           | `Object` / `Array` / `String` | Corpo da resposta JSON devolvido pela API.                                      |
+| **`response.headers`**        | `Object`                      | Cabeçalhos da resposta (ex.: `response.headers["content-type"]`).               |
+| **`response.duration`**       | `Number`                      | Tempo total de resposta da requisição em milissegundos (ótimo para SLA básico). |
+| **`response.isOkStatusCode`** | `Boolean`                     | `true` se o status estiver na faixa `2xx` ou `3xx`.                             |
+
+#### 4. Asserções (Chai) mais usadas em API
+
+- `expect(response.status).to.eq(200)` — valida o código de status exato.
+- `expect(response.body.usuarios).to.be.an("array")` — valida o tipo da propriedade.
+- `expect(response.body).to.have.property("_id")` — valida a existência de uma chave no JSON.
+- `expect(response.body.message).to.eq("Usuário não encontrado")` — valida texto exato.
+- `expect(response.duration).to.be.lessThan(2000)` — valida tempo de resposta máximo.
+
+---
+
+### 💻 Implementação Prática
+
+Nesta etapa, vamos iniciar a automação de API pelos endpoints de **consulta (`GET`) de Usuários**. Antes de escrever o código, acesse a documentação oficial no [Swagger do ServeRest](https://serverest.dev/swagger?lang=en) para analisar o contrato de cada rota: os parâmetros exigidos, a estrutura do JSON de retorno e os _status codes_ esperados.
+
+A partir dessa análise, vamos implementar dois cenários essenciais no arquivo `cypress/e2e/api/usuarios-get.cy.js`:
+
+1. **Cenário positivo (`GET /usuarios`):** validar a listagem de usuários (`status 200`), garantir que `usuarios` é um _array_ e conferir o tempo de resposta (`duration < 2000ms`).
+2. **Cenário negativo (`GET /usuarios/{_id}`):** enviar um ID inexistente respeitando a regra de contrato do ServeRest (**exatamente 16 caracteres alfanuméricos**, padrão `^[a-zA-Z0-9]{16}$`), utilizando `failOnStatusCode: false` para validar o `status 400` e a mensagem `"Usuário não encontrado"`.
 
 ```javascript
 // cypress/e2e/api/usuarios-get.cy.js
@@ -35,7 +94,7 @@ Um detalhe essencial ao testar cenários negativos (como `400` ou `404`) é usar
 describe("API ServeRest - Consulta de Usuários", () => {
   // Cenário positivo: listar todos os usuários cadastrados
   it("Deve listar usuários cadastrados com sucesso", () => {
-    // Envia uma requisição HTTP para o servidor
+    // Envia uma requisição HTTP para o servidor usando a forma options
     cy.request({
       // Define o verbo HTTP GET (usado para consultar dados)
       method: "GET",
@@ -47,17 +106,19 @@ describe("API ServeRest - Consulta de Usuários", () => {
       expect(response.status).to.eq(200);
       // Valida que o campo "usuarios" no corpo da resposta é uma lista (array)
       expect(response.body.usuarios).to.be.an("array");
+      // Valida que a resposta chegou em menos de 2000ms (2 segundos)
+      expect(response.duration).to.be.lessThan(2000);
     });
   });
 
   // Cenário negativo: tentar buscar um usuário com ID que não existe
   it("Deve retornar erro ao buscar usuário com ID inexistente", () => {
-    // Envia uma requisição HTTP GET para um ID inválido
+    // Envia uma requisição HTTP GET para um ID inexistente
     cy.request({
       // Define o verbo HTTP GET
       method: "GET",
-      // Passa um ID fictício na URL
-      url: "/usuarios/id-inexistente-123",
+      // Passa um ID fictício com EXATAMENTE 16 caracteres alfanuméricos (regra ^[a-zA-Z0-9]{16}$ do ServeRest)
+      url: "/usuarios/1234567890abcdef",
       // Impede o Cypress de quebrar o teste automaticamente ao receber erro 4xx/5xx
       failOnStatusCode: false,
       // Recebe a resposta da API para fazermos as validações do erro
@@ -70,8 +131,6 @@ describe("API ServeRest - Consulta de Usuários", () => {
   });
 });
 ```
-
-### 🛠️ Atividades Práticas
 
 1. Explorar no Swagger os endpoints de **Usuários** (`GET`, `POST`, `GET /{_id}`, `PUT /{_id}`, `DELETE /{_id}`) e anotar os _status codes_ esperados.
 2. Configurar o projeto `sprint-09-cypress-api` com Cypress e definir `baseUrl: "https://serverest.dev"` no `cypress.config.js`.
