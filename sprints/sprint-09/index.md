@@ -312,57 +312,136 @@ describe("API ServeRest - Cadastro de Usuários", () => {
 
 ### 🎯 Objetivo
 
-Encadear requisições de forma idempotente (criando o próprio usuário antes de consultar, editar e excluir) sem depender de dados pré-existentes no servidor.
+Encadear requisições HTTP de forma **independente e idempotente**, criando um usuário via `POST`, consultando via `GET`, atualizando via `PUT` e removendo via `DELETE` (além de confirmar a exclusão), sem depender de dados pré-existentes no servidor.
 
-### 📖 Conceito Teórico & Exemplo
+---
 
-Um teste automatizado profissional precisa ser **independente e idempotente**: ele não deve depender de um usuário cadastrado manualmente ontem no banco. Para isso, aplicamos o **ciclo CRUD encadeado**:
+### 🔍 Analisando o Contrato no Swagger (Ciclo Completo de `/usuarios`)
 
-1. **`POST`** → cria o usuário e captura o `_id`;
-2. **`GET`** → consulta o usuário recém-criado usando esse `_id`;
-3. **`PUT`** → atualiza os dados do usuário usando o mesmo `_id`;
-4. **`DELETE`** → remove o usuário ao final para manter o ambiente limpo.
+Antes de implementar o fluxo encadeado, revise no [Swagger do ServeRest](https://serverest.dev/swagger?lang=en) os endpoints que utilizam o parâmetro de rota **`{_id}`** (que segue a regra de **exatamente 16 caracteres alfanuméricos**, padrão `^[a-zA-Z0-9]{16}$`).
+
+#### 1. Mapa do Ciclo CRUD
+
+| Etapa | Método / Rota                | Objetivo no Teste                        |    Status Esperado    | Retorno Principal                                               |
+| :---: | :--------------------------- | :--------------------------------------- | :-------------------: | :-------------------------------------------------------------- |
+| **1** | **`POST /usuarios`**         | Criar a massa própria do teste           |   **`201 Created`**   | `message: "Cadastro realizado com sucesso"` e `_id`             |
+| **2** | **`GET /usuarios/{_id}`**    | Confirmar que os dados foram persistidos |     **`200 OK`**      | Objeto com `nome`, `email`, `password`, `administrador` e `_id` |
+| **3** | **`PUT /usuarios/{_id}`**    | Atualizar dados do usuário criado        |     **`200 OK`**      | `message: "Registro alterado com sucesso"`                      |
+| **4** | **`DELETE /usuarios/{_id}`** | Remover o usuário e limpar o ambiente    |     **`200 OK`**      | `message: "Registro excluído com sucesso"`                      |
+| **5** | **`GET /usuarios/{_id}`**    | Confirmar que o registro não existe mais | **`400 Bad Request`** | `message: "Usuário não encontrado"`                             |
+
+#### 2. Por que encadear requisições?
+
+Um teste automatizado profissional precisa ser **independente e idempotente**: ele deve passar quantas vezes for executado, em qualquer ambiente, sem depender de um usuário cadastrado manualmente ontem no banco. Ao criar o próprio dado no início (`POST`) e removê-lo ao final (`DELETE`), a suíte se autossustenta e mantém o ambiente limpo.
+
+---
+
+### 💻 Implementação Prática
+
+Nesta etapa, vamos criar o arquivo **`cypress/e2e/api/usuarios-crud.cy.js`** utilizando o formato `options` do `cy.request()` (recomendado em projetos profissionais) e o _spread operator_ (`...payload`) no `PUT` para manter os demais campos originais alterando apenas o `nome`.
 
 ```javascript
 // cypress/e2e/api/usuarios-crud.cy.js
 
-// Declara a variável que vai guardar o ID do usuário criado no POST
-let userId;
+// Agrupa os cenários do ciclo de vida completo (CRUD) de usuários
+describe("API ServeRest - Ciclo CRUD Completo de Usuários", () => {
+  // Testa o fluxo encadeado: POST -> GET -> PUT -> DELETE -> GET (confirmação)
+  it("Deve executar o ciclo CRUD completo de usuário com sucesso", () => {
+    // Define o payload inicial com e-mail único usando Date.now()
+    const payload = {
+      // Nome inicial do usuário
+      nome: "Carlos QA",
+      // E-mail único por execução para garantir idempotência
+      email: `carlos.qa.${Date.now()}@teste.com.br`,
+      // Senha de acesso
+      password: "teste",
+      // Flag exigida pela API como string ("true" ou "false")
+      administrador: "true",
+    };
 
-// 1. POST: cria o usuário na API antes de consultar, editar e excluir
-cy.request("POST", "/usuarios", payload).then((resPost) => {
-  // Valida que o usuário foi criado (201 Created)
-  expect(resPost.status).to.eq(201);
-  // Armazena o _id gerado pela API na variável userId
-  userId = resPost.body._id;
+    // Variável que armazenará o _id gerado dinamicamente pelo POST
+    let userId;
 
-  // 2. GET: consulta o usuário recém-criado usando o ID salvo
-  cy.request("GET", `/usuarios/${userId}`).then((resGet) => {
-    // Valida que a consulta retornou sucesso (200 OK)
-    expect(resGet.status).to.eq(200);
-    // Confirma que o e-mail salvo no banco é o mesmo enviado no payload
-    expect(resGet.body.email).to.eq(payload.email);
-  });
+    // 1. POST: cria o usuário na API antes de consultar, editar e excluir
+    cy.request({
+      // Define o verbo HTTP POST (criação)
+      method: "POST",
+      // Endpoint de cadastro de usuários
+      url: "/usuarios",
+      // Envia o payload no corpo da requisição
+      body: payload,
+    }).then((resPost) => {
+      // Valida que o usuário foi criado com sucesso (201 Created)
+      expect(resPost.status).to.eq(201);
+      // Valida a mensagem de confirmação de cadastro
+      expect(resPost.body.message).to.eq("Cadastro realizado com sucesso");
+      // Valida que o _id retornado segue o padrão de 16 caracteres alfanuméricos
+      expect(resPost.body._id).to.match(/^[a-zA-Z0-9]{16}$/);
 
-  // 3. PUT: atualiza o usuário mantendo os demais dados (...payload) e alterando o nome
-  cy.request("PUT", `/usuarios/${userId}`, {
-    // Copia todas as propriedades originais do objeto payload (spread operator)
-    ...payload,
-    // Sobrescreve apenas o campo "nome"
-    nome: "Usuário Atualizado QA",
-  }).then((resPut) => {
-    // Valida que a atualização retornou sucesso (200 OK)
-    expect(resPut.status).to.eq(200);
-    // Valida a mensagem de confirmação de alteração
-    expect(resPut.body.message).to.eq("Registro alterado com sucesso");
-  });
+      // Armazena o _id gerado para reutilizar nas próximas etapas do CRUD
+      userId = resPost.body._id;
 
-  // 4. DELETE: remove o usuário ao final para manter o ambiente limpo
-  cy.request("DELETE", `/usuarios/${userId}`).then((resDelete) => {
-    // Valida que a exclusão retornou sucesso (200 OK)
-    expect(resDelete.status).to.eq(200);
-    // Valida a mensagem de confirmação de exclusão
-    expect(resDelete.body.message).to.eq("Registro excluído com sucesso");
+      // 2. GET: consulta o usuário recém-criado usando o ID salvo
+      cy.request({
+        // Define o verbo HTTP GET (consulta)
+        method: "GET",
+        // Passa o userId capturado na rota
+        url: `/usuarios/${userId}`,
+      }).then((resGet) => {
+        // Valida que a consulta retornou sucesso (200 OK)
+        expect(resGet.status).to.eq(200);
+        // Confirma que os dados salvos no banco batem com o payload enviado
+        expect(resGet.body.nome).to.eq(payload.nome);
+        expect(resGet.body.email).to.eq(payload.email);
+        expect(resGet.body.administrador).to.eq(payload.administrador);
+      });
+
+      // 3. PUT: atualiza o usuário mantendo os demais campos (...payload) e alterando o nome
+      cy.request({
+        // Define o verbo HTTP PUT (atualização)
+        method: "PUT",
+        // Passa o mesmo userId na rota
+        url: `/usuarios/${userId}`,
+        // Copia todas as propriedades de payload e sobrescreve apenas "nome"
+        body: {
+          ...payload,
+          nome: "Carlos QA Atualizado",
+        },
+      }).then((resPut) => {
+        // Valida que a atualização retornou sucesso (200 OK)
+        expect(resPut.status).to.eq(200);
+        // Valida a mensagem de confirmação de alteração
+        expect(resPut.body.message).to.eq("Registro alterado com sucesso");
+      });
+
+      // 4. DELETE: remove o usuário ao final para manter o ambiente limpo
+      cy.request({
+        // Define o verbo HTTP DELETE (exclusão)
+        method: "DELETE",
+        // Passa o userId na rota
+        url: `/usuarios/${userId}`,
+      }).then((resDelete) => {
+        // Valida que a exclusão retornou sucesso (200 OK)
+        expect(resDelete.status).to.eq(200);
+        // Valida a mensagem de confirmação de exclusão
+        expect(resDelete.body.message).to.eq("Registro excluído com sucesso");
+      });
+
+      // 5. GET (confirmação): garante que o usuário não existe mais após o DELETE
+      cy.request({
+        // Define o verbo HTTP GET
+        method: "GET",
+        // Consulta o mesmo userId recém-excluído
+        url: `/usuarios/${userId}`,
+        // Evita que o Cypress aborte o teste automaticamente ao receber status 400
+        failOnStatusCode: false,
+      }).then((resGetPosDelete) => {
+        // Valida que a API retorna 400 (Bad Request)
+        expect(resGetPosDelete.status).to.eq(400);
+        // Valida a mensagem de usuário não encontrado
+        expect(resGetPosDelete.body.message).to.eq("Usuário não encontrado");
+      });
+    });
   });
 });
 ```
