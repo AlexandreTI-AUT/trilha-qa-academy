@@ -304,7 +304,7 @@ describe("API ServeRest - Cadastro de Usuários", () => {
 
 📹 **Assista à aula prática e demonstração do Módulo 2:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+[![Sprint 09 | Módulo 02: Criando Usuários (POST) e Boas Práticas com failOnStatusCode no Cypress 16.6.0](https://img.youtube.com/vi/9JJSRVPhL2U/maxresdefault.jpg)](https://youtu.be/9JJSRVPhL2U)
 
 ---
 
