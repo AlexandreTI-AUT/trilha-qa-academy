@@ -147,32 +147,60 @@ describe("API ServeRest - Consulta de Usuários", () => {
 
 ### 🎯 Objetivo
 
-Automatizar a criação de usuários (`POST /usuarios`), validar `status 201`, capturar o `_id` gerado dinamicamente e testar cenários negativos.
+Automatizar a criação de usuários (`POST /usuarios`), analisar o contrato do endpoint no Swagger do ServeRest, validar o `status 201`, capturar o `_id` gerado dinamicamente e cobrir cenários negativos com `failOnStatusCode: false`.
 
-### 📖 Conceito Teórico & Exemplo
+---
 
-O método HTTP **`POST`** é utilizado para **criar novos recursos** no servidor enviando os dados no campo **`body`** (payload JSON). No ServeRest, quando um usuário é criado com sucesso, a API retorna:
+### 🔍 Analisando o Contrato no Swagger (`POST /usuarios`)
 
-- **Status Code `201 Created`**;
-- **`message`**: `"Cadastro realizado com sucesso"`;
-- **`_id`**: identificador único gerado pelo banco de dados.
+Antes de escrever os testes, acesse o [Swagger do ServeRest](https://serverest.dev/swagger?lang=en) e localize a rota **`POST /usuarios`**. Em projetos profissionais, essa análise prévia evita suposições e define exatamente o que será validado na automação.
 
-Além do contrato e do status, também podemos validar **performance básica** conferindo `response.duration` (tempo de resposta em milissegundos).
+#### 1. Payload de Requisição (`body` JSON)
+
+| Campo               | Tipo     | Obrigatório | Regra de Negócio                                                      |
+| :------------------ | :------- | :---------: | :-------------------------------------------------------------------- |
+| **`nome`**          | `string` |     Sim     | Nome completo do usuário (não pode ser vazio).                        |
+| **`email`**         | `string` |     Sim     | Deve ser um e-mail válido e **único** no banco de dados.              |
+| **`password`**      | `string` |     Sim     | Senha de acesso (não pode ser vazia).                                 |
+| **`administrador`** | `string` |     Sim     | Deve ser `"true"` ou `"false"` (**em formato string**, não booleano). |
+
+#### 2. Respostas Esperadas (_Status Codes_)
+
+| Status Code           | Cenário                                 | Corpo de Retorno Esperado                                                                               |
+| :-------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| **`201 Created`**     | Usuário cadastrado com sucesso          | `{ "message": "Cadastro realizado com sucesso", "_id": "<16 caracteres>" }`                             |
+| **`400 Bad Request`** | E-mail já cadastrado                    | `{ "message": "Este email já está sendo usado" }`                                                       |
+| **`400 Bad Request`** | Campos obrigatórios vazios ou inválidos | Objeto contendo a mensagem específica de erro para cada campo (ex.: `"nome não pode ficar em branco"`). |
+
+> **Dica de Engenharia:** Para validar tempo de resposta (performance básica) sem depender de ferramentas extras, utilize `expect(response.duration).to.be.lessThan(2000)`. E para evitar que o Cypress aborte cenários negativos (`400`), utilize sempre **`failOnStatusCode: false`**.
+
+---
+
+### 💻 Implementação Prática
+
+Nesta etapa, vamos criar o arquivo **`cypress/e2e/api/usuarios-post.cy.js`** cobrindo tanto o fluxo feliz quanto as principais validações negativas identificadas no Swagger:
+
+1. **Cadastro com sucesso (`201 Created`):** geração de e-mail único via `Date.now()`, validação de contrato (`message`, `_id`) e tempo de resposta (`duration < 2000ms`).
+2. **E-mail duplicado (`400 Bad Request`):** envio de um e-mail já existente utilizando `failOnStatusCode: false`.
+3. **Campos obrigatórios vazios (`400 Bad Request`):** validação das mensagens de erro retornadas pela API quando o payload é enviado com campos em branco.
 
 ```javascript
 // cypress/e2e/api/usuarios-post.cy.js
 
-// Agrupa os cenários de criação (POST) de usuários
+// Agrupa os cenários de teste relacionados à criação (POST) de usuários
 describe("API ServeRest - Cadastro de Usuários", () => {
+  // Gera um e-mail único por execução para evitar conflito de duplicidade no cenário positivo
+  const emailUnico = `maria.qa.${Date.now()}@teste.com.br`;
+
   // Cenário positivo: cadastrar um novo usuário válido
   it("Deve cadastrar um novo usuário com sucesso", () => {
-    // Monta o objeto JSON (payload) que será enviado no corpo da requisição
+    // Monta o objeto JSON (payload) exigido pela rota POST /usuarios
     const novoUsuario = {
       // Nome completo do usuário
       nome: "Maria QA",
-      // Gera um e-mail único usando o timestamp atual (Date.now()) para evitar duplicidade
-      email: `maria.qa.${Date.now()}@teste.com.br`,
-      // Senha do usuário
+      // E-mail único gerado dinamicamente
+      email: emailUnico,
+      // Senha de acesso
       password: "teste",
       // Flag exigida pela API como string ("true" para admin, "false" para comum)
       administrador: "true",
@@ -180,22 +208,88 @@ describe("API ServeRest - Cadastro de Usuários", () => {
 
     // Envia a requisição HTTP POST para criar o usuário
     cy.request({
-      // Define o verbo HTTP POST (usado para criar recursos)
+      // Define o verbo HTTP POST (usado para criar recursos no servidor)
       method: "POST",
-      // Define o endpoint de cadastro de usuários
+      // Define o endpoint concatenado com a baseUrl do cypress.config.js
       url: "/usuarios",
       // Envia o objeto novoUsuario no corpo (body) da requisição
       body: novoUsuario,
-      // Recebe a resposta da API após o processamento
+      // Recebe o objeto de resposta (response) assim que a API processa o cadastro
     }).then((response) => {
       // Valida que o status retornado é 201 (Created)
       expect(response.status).to.eq(201);
-      // Valida a mensagem de confirmação de cadastro
+      // Valida a mensagem exata de confirmação de cadastro
       expect(response.body.message).to.eq("Cadastro realizado com sucesso");
-      // Valida que o corpo da resposta contém a propriedade "_id"
+      // Valida que o corpo da resposta contém a propriedade "_id" gerada pelo banco
       expect(response.body).to.have.property("_id");
+      // Valida que o "_id" possui exatamente 16 caracteres alfanuméricos (regra do ServeRest)
+      expect(response.body._id).to.match(/^[a-zA-Z0-9]{16}$/);
       // Valida que o tempo de resposta da API foi menor que 2000ms (2 segundos)
       expect(response.duration).to.be.lessThan(2000);
+    });
+  });
+
+  // Cenário negativo: tentar cadastrar um usuário com e-mail já existente
+  it("Deve retornar erro ao cadastrar usuário com e-mail duplicado", () => {
+    // Reutiliza o mesmo e-mail cadastrado no teste anterior para garantir o conflito
+    const usuarioDuplicado = {
+      // Nome completo do usuário
+      nome: "Maria QA Duplicada",
+      // Mesmo e-mail já existente na base
+      email: emailUnico,
+      // Senha de acesso
+      password: "teste",
+      // Flag exigida como string
+      administrador: "true",
+    };
+
+    // Envia a requisição HTTP POST esperando um status de erro (400)
+    cy.request({
+      // Define o verbo HTTP POST
+      method: "POST",
+      // Endpoint de cadastro de usuários
+      url: "/usuarios",
+      // Envia o payload com e-mail repetido
+      body: usuarioDuplicado,
+      // Impede o Cypress de falhar o teste automaticamente ao receber status 400
+      failOnStatusCode: false,
+      // Recebe a resposta de erro da API para validarmos o contrato
+    }).then((response) => {
+      // Valida que o status retornado é 400 (Bad Request)
+      expect(response.status).to.eq(400);
+      // Valida a mensagem exata de e-mail já em uso
+      expect(response.body.message).to.eq("Este email já está sendo usado");
+    });
+  });
+
+  // Cenário negativo: validar campos obrigatórios vazios no payload
+  it("Deve retornar erros de validação ao enviar campos obrigatórios vazios", () => {
+    // Envia um payload com todos os campos obrigatórios em branco
+    cy.request({
+      // Define o verbo HTTP POST
+      method: "POST",
+      // Endpoint de cadastro de usuários
+      url: "/usuarios",
+      // Corpo da requisição com strings vazias para acionar a validação da API
+      body: {
+        nome: "",
+        email: "",
+        password: "",
+        administrador: "",
+      },
+      // Permite validar a resposta 400 sem interromper o teste
+      failOnStatusCode: false,
+      // Recebe o objeto de resposta contendo as mensagens por campo
+    }).then((response) => {
+      // Valida que o status retornado é 400 (Bad Request)
+      expect(response.status).to.eq(400);
+      // Valida as mensagens de obrigatoriedade devolvidas para cada campo
+      expect(response.body.nome).to.eq("nome não pode ficar em branco");
+      expect(response.body.email).to.eq("email não pode ficar em branco");
+      expect(response.body.password).to.eq("password não pode ficar em branco");
+      expect(response.body.administrador).to.eq(
+        "administrador deve ser 'true' ou 'false'",
+      );
     });
   });
 });
