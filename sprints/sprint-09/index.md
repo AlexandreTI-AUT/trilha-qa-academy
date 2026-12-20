@@ -139,7 +139,7 @@ describe("API ServeRest - Consulta de Usuários", () => {
 
 📹 **Assista à aula prática e demonstração do Módulo 1:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+[![Sprint 09 | Módulo 01: Fundamentos de Automação de API e cy.request() com Cypress 16.6.0](https://img.youtube.com/vi/J_RD8rzUPgA/maxresdefault.jpg)](https://youtu.be/J_RD8rzUPgA)
 
 ---
 
