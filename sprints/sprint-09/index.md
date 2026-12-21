@@ -463,54 +463,131 @@ describe("API ServeRest - Ciclo CRUD Completo de Usuários", () => {
 
 ### 🎯 Objetivo
 
-Eliminar e-mails _hardcoded_ usando `@faker-js/faker` (`fakerPT_BR`) e centralizar massas estáticas/mensagens esperadas em `cypress/fixtures/`.
+Eliminar e-mails _hardcoded_ (fixos no código) utilizando **`@faker-js/faker`** com localização em Português (`fakerPT_BR`) e centralizar mensagens de contrato esperadas em **`cypress/fixtures/`**, tornando a suíte mais resiliente e fácil de manter.
 
-### 📖 Conceito Teórico & Exemplo
+---
 
-Separar dados **dinâmicos** de dados **estáticos** evita quebra por e-mail duplicado e facilita a manutenção quando uma mensagem da API muda:
+### 🧩 Estratégia de Massa de Dados: Dinâmico vs. Estático
 
-- **`@faker-js/faker`**: gera nomes, e-mails e senhas únicos a cada execução (em português usando `fakerPT_BR`);
-- **Fixtures (`cypress/fixtures/mensagens-api.json`)**: centralizam textos e contratos esperados em um único arquivo JSON.
+Em projetos profissionais de automação, separar o que **muda a cada execução** do que **permanece fixo no contrato da API** evita quebras por duplicidade e centraliza manutenções em um único ponto.
+
+| Tipo de Dado            | Ferramenta / Local                        | Quando Usar                                                           | Benefício Principal                                                                                             |
+| :---------------------- | :---------------------------------------- | :-------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **Dinâmico**            | **`@faker-js/faker` (`fakerPT_BR`)**      | `nome`, `email`, `password`                                           | Gera dados únicos e realistas em português a cada execução, eliminando conflitos de e-mail duplicado.           |
+| **Estático (Contrato)** | **`cypress/fixtures/mensagens-api.json`** | Mensagens esperadas da API (`"Cadastro realizado com sucesso"`, etc.) | Se uma mensagem mudar no backend, basta atualizar **um único arquivo JSON** em vez de editar dezenas de testes. |
+
+#### Instalação do `@faker-js/faker`
+
+No terminal integrado do VS Code, dentro da pasta `sprint-09-cypress-api`, execute:
+
+```bash
+npm install @faker-js/faker --save-dev
+```
+
+---
+
+### 💻 Implementação Prática
+
+Nesta etapa, vamos estruturar a massa de dados em dois passos:
+
+1. Criar o arquivo de fixture **`cypress/fixtures/mensagens-api.json`** com todas as mensagens de retorno do CRUD de `/usuarios` (**atenção:** arquivos `.json` puros não aceitam comentários `//`).
+2. Criar o arquivo **`cypress/e2e/api/usuarios-faker-fixture.cy.js`** consumindo os dados dinâmicos do `fakerPT_BR` e as asserções centralizadas via `cy.fixture("mensagens-api")`.
+
+#### 1. Centralizando Mensagens na Fixture (`cypress/fixtures/mensagens-api.json`)
 
 ```json
-// cypress/fixtures/mensagens-api.json
 {
-  // Mensagem esperada quando o POST cria um usuário com sucesso
   "cadastroSucesso": "Cadastro realizado com sucesso",
-  // Mensagem esperada ao tentar cadastrar um e-mail já existente
   "emailDuplicado": "Este email já está sendo usado",
-  // Mensagem esperada quando o PUT atualiza um usuário com sucesso
   "registroAlterado": "Registro alterado com sucesso",
-  // Mensagem esperada quando o DELETE exclui um usuário com sucesso
   "registroExcluido": "Registro excluído com sucesso",
-  // Mensagem esperada ao buscar um ID inexistente no GET
   "usuarioNaoEncontrado": "Usuário não encontrado"
 }
 ```
 
+#### 2. Consumindo `@faker-js/faker` e `cy.fixture()` no Teste
+
 ```javascript
+// cypress/e2e/api/usuarios-faker-fixture.cy.js
+
 // Importa a instância do Faker configurada para Português (Brasil)
 import { fakerPT_BR as faker } from "@faker-js/faker";
 
-// Cria o objeto de usuário com dados aleatórios e únicos a cada execução
-const usuario = {
-  // Gera um nome completo fictício em português
-  nome: faker.person.fullName(),
-  // Gera um endereço de e-mail único
-  email: faker.internet.email(),
-  // Gera uma senha aleatória com 8 caracteres
-  password: faker.internet.password({ length: 8 }),
-  // Define o usuário como administrador (formato string exigido pelo ServeRest)
-  administrador: "true",
-};
+// Agrupa os cenários utilizando massa dinâmica e fixtures centralizadas
+describe("API ServeRest - Massa Dinâmica e Fixtures", () => {
+  // Variável que armazenará as mensagens carregadas da fixture
+  let mensagens;
+
+  // Executa uma vez antes dos testes para carregar o arquivo JSON
+  before(() => {
+    // Carrega cypress/fixtures/mensagens-api.json
+    cy.fixture("mensagens-api").then((dados) => {
+      mensagens = dados;
+    });
+  });
+
+  // Testa criação, e-mail duplicado e limpeza usando Faker + Fixture
+  it("Deve cadastrar usuário com Faker, validar duplicidade e remover", () => {
+    // Cria o payload com dados aleatórios e únicos a cada execução
+    const usuario = {
+      // Gera um nome completo fictício em português
+      nome: faker.person.fullName(),
+      // Gera um endereço de e-mail único
+      email: faker.internet.email(),
+      // Gera uma senha aleatória com 8 caracteres
+      password: faker.internet.password({ length: 8 }),
+      // Define o usuário como administrador (formato string exigido pelo ServeRest)
+      administrador: "true",
+    };
+
+    // 1. POST: cadastra o usuário dinâmico
+    cy.request({
+      method: "POST",
+      url: "/usuarios",
+      body: usuario,
+    }).then((resPost) => {
+      // Valida criação usando a mensagem centralizada da fixture
+      expect(resPost.status).to.eq(201);
+      expect(resPost.body.message).to.eq(mensagens.cadastroSucesso);
+      expect(resPost.body._id).to.match(/^[a-zA-Z0-9]{16}$/);
+
+      // Guarda o _id gerado para limpeza ao final do teste
+      const userId = resPost.body._id;
+
+      // 2. POST duplicado: força conflito usando o mesmo e-mail gerado pelo Faker
+      cy.request({
+        method: "POST",
+        url: "/usuarios",
+        body: usuario,
+        failOnStatusCode: false,
+      }).then((resDuplicado) => {
+        // Valida erro de e-mail duplicado usando a fixture
+        expect(resDuplicado.status).to.eq(400);
+        expect(resDuplicado.body.message).to.eq(mensagens.emailDuplicado);
+      });
+
+      // 3. DELETE: remove o usuário criado para manter o ambiente limpo
+      cy.request({
+        method: "DELETE",
+        url: `/usuarios/${userId}`,
+      }).then((resDelete) => {
+        // Valida exclusão usando a fixture
+        expect(resDelete.status).to.eq(200);
+        expect(resDelete.body.message).to.eq(mensagens.registroExcluido);
+      });
+    });
+  });
+});
 ```
+
+---
 
 ### 🛠️ Atividades Práticas
 
-1. Instalar o `@faker-js/faker` (`npm install @faker-js/faker --save-dev`) e criar uma função auxiliar ou factory para gerar payloads de usuário válidos em português (`fakerPT_BR`).
-2. Criar `cypress/fixtures/mensagens-api.json` contendo as mensagens esperadas da API (sucesso, e-mail duplicado, usuário não encontrado e campos obrigatórios).
-3. Refatorar os testes de `POST` e `PUT` para usar payloads dinâmicos do Faker e validar as mensagens usando `cy.fixture("mensagens-api")`.
-4. Executar a mesma spec 3 vezes seguidas no Test Runner e comprovar que nenhum teste quebra por conflito de e-mail duplicado (idempotência).
+1. Instalar a dependência `@faker-js/faker` no projeto (`npm install @faker-js/faker --save-dev`).
+2. Criar o arquivo `cypress/fixtures/mensagens-api.json` com as 5 mensagens esperadas da API ServeRest (sem comentários `//` no JSON).
+3. Criar o arquivo `cypress/e2e/api/usuarios-faker-fixture.cy.js` gerando `nome`, `email` e `password` com `fakerPT_BR` e validando as respostas usando `cy.fixture("mensagens-api")`.
+4. Refatorar o arquivo `usuarios-crud.cy.js` do Módulo 03 para substituir os dados fixos e strings de mensagem pelo `@faker-js/faker` e pela fixture.
 
 📹 **Assista à aula prática e demonstração do Módulo 4:**
 <br>
