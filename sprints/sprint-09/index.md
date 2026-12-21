@@ -455,7 +455,7 @@ describe("API ServeRest - Ciclo CRUD Completo de Usuários", () => {
 
 📹 **Assista à aula prática e demonstração do Módulo 3:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 3)_
+[![Sprint 09 | Módulo 03: Ciclo CRUD Completo (POST → GET → PUT → DELETE) no Cypress 16.6.0](https://img.youtube.com/vi/YYz5wuO39F8/maxresdefault.jpg)](https://youtu.be/YYz5wuO39F8)
 
 ---
 
