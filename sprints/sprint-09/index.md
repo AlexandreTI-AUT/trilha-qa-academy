@@ -591,7 +591,7 @@ describe("API ServeRest - Massa Dinâmica e Fixtures", () => {
 
 📹 **Assista à aula prática e demonstração do Módulo 4:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+[![Sprint 09 | Módulo 04: Massa de Dados Dinâmica (@faker-js/faker) e Fixtures no Cypress 16.6.0](https://img.youtube.com/vi/hPPpQF4uIgI/maxresdefault.jpg)](https://youtu.be/hPPpQF4uIgI)
 
 ---
 
