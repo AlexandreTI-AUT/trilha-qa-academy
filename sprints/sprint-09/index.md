@@ -595,19 +595,42 @@ describe("API ServeRest - Massa Dinâmica e Fixtures", () => {
 
 ---
 
-## 📓 Módulo 05: Reaproveitamento com Custom Commands de API
+## 📓 Módulo 05: Reaproveitamento com Custom Commands de API (Clean Code)
 
 ### 🎯 Objetivo
 
-Encapsular chamadas HTTP em Custom Commands limpos e reutilizáveis no `cypress/support/commands.js`, seguindo o padrão de parâmetros padrão (`dados = {}`) e operador `??`.
+Evoluir a arquitetura da suíte aplicando princípios de **Clean Code** (como _DRY — Don't Repeat Yourself_): encapsular chamadas HTTP repetitivas em **Custom Commands** limpos e reutilizáveis no `cypress/support/commands.js`, utilizando parâmetros padrão (`dados = {}`), operador de coalescência nula (`??`) e `fakerPT_BR`.
 
-### 📖 Conceito Teórico & Exemplo
+---
 
-Em vez de repetir `cy.request({ method: "POST", url: "/usuarios", ... })` em dezenas de testes, encapsulamos cada operação em um **Custom Command**. O uso do parâmetro padrão **`dados = {}`** junto com o operador de coalescência nula **`??`** permite tanto criar um usuário totalmente aleatório (`cy.criarUsuarioApi()`) quanto sobrescrever apenas um campo específico (`cy.criarUsuarioApi({ email: "" })`).
+### 🧹 Evolução de Código: Por que refatorar para Custom Commands?
 
-> **Dica:** Nos Custom Commands do Cypress, **não precisamos usar `return`** antes de `cy.request(...)` — o próprio Cypress gerencia e encadeia automaticamente o último comando enfileirado.
+Nos Módulos 01 a 04, cada arquivo de teste precisava montar manualmente `cy.request({ method, url, body, failOnStatusCode })`. Em uma suíte real com dezenas de cenários, isso gera código repetitivo e difícil de manter.
 
-```javascript
+| Aspecto           | Antes (Módulos 01–04)                                                                   | Depois (Custom Commands — Clean Code)                                                          |
+| :---------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| **Legibilidade**  | Testes longos e cheios de detalhes técnicos HTTP (`method`, `url`, `failOnStatusCode`). | Testes enxutos que expressam a **intenção de negócio** (`cy.criarUsuarioApi()`).               |
+| **Manutenção**    | Se a rota `/usuarios` mudar, você precisa editar vários arquivos `.cy.js`.              | A alteração é feita em **um único lugar** (`cypress/support/commands.js`).                     |
+| **Flexibilidade** | Cada teste precisava repetir todo o objeto `payload`.                                   | `dados = {}` + `??` permitem gerar tudo aleatório **ou** sobrescrever apenas o campo desejado. |
+
+#### Padrões Técnicos Aplicados
+
+- **Parâmetro padrão (`dados = {}`)**: evita erros de execução caso o comando seja chamado sem argumentos (`cy.criarUsuarioApi()`).
+- **Operador de coalescência nula (`??`)**: diferente do `||`, o `??` só usa o valor padrão quando o campo é `null` ou `undefined`. Isso é essencial para testes negativos — ao passar `{ email: "" }`, a string vazia é **preservada** e enviada para a API validar o erro `400`.
+- **Sem `return` antes de `cy.request(...)`**: o Cypress gerencia e encadeia automaticamente o último comando enfileirado.
+
+---
+
+### 💻 Implementação Prática
+
+Nesta etapa, vamos dividir a evolução em dois passos:
+
+1. Criar os comandos reutilizáveis em **`cypress/support/commands.js`**.
+2. Refatorar o arquivo **`cypress/e2e/api/usuarios-crud.cy.js`** para consumir esses comandos junto com a fixture `mensagens-api.json` do Módulo 04.
+
+#### 1. Criando os Custom Commands (`cypress/support/commands.js`)
+
+````javascript
 // cypress/support/commands.js
 
 // Importa o Faker em português para gerar dados padrão quando não forem informados
@@ -618,13 +641,13 @@ import { fakerPT_BR as faker } from "@faker-js/faker";
 Cypress.Commands.add("criarUsuarioApi", (dados = {}) => {
   // Monta o payload usando o valor recebido em "dados" ou gerando via Faker com "??"
   const payload = {
-    // Usa dados.nome se fornecido; caso contrário, gera um nome aleatório
+    // Preserva dados.nome (mesmo se for ""); se undefined/null, gera nome aleatório
     nome: dados.nome ?? faker.person.fullName(),
-    // Usa dados.email se fornecido; caso contrário, gera um e-mail aleatório
+    // Preserva dados.email (mesmo se for ""); se undefined/null, gera e-mail aleatório
     email: dados.email ?? faker.internet.email(),
-    // Usa dados.password se fornecido; caso contrário, gera uma senha de 8 caracteres
+    // Preserva dados.password; se undefined/null, gera senha de 8 caracteres
     password: dados.password ?? faker.internet.password({ length: 8 }),
-    // Usa dados.administrador se fornecido; caso contrário, assume "true"
+    // Preserva dados.administrador; se undefined/null, assume "true"
     administrador: dados.administrador ?? "true",
   };
 
@@ -632,7 +655,7 @@ Cypress.Commands.add("criarUsuarioApi", (dados = {}) => {
   cy.request({
     // Define o verbo HTTP POST
     method: "POST",
-    // Define o endpoint de usuários
+    // Define o endpoint de cadastro de usuários
     url: "/usuarios",
     // Envia o payload montado no corpo da requisição
     body: payload,
@@ -648,20 +671,7 @@ Cypress.Commands.add("buscarUsuarioApi", (id) => {
     // Define o verbo HTTP GET
     method: "GET",
     // Concatena o ID na URL do endpoint
-    url: `/usuarios/${id}`,
-    // Permite validar cenários de usuário não encontrado (400)
-    failOnStatusCode: false,
-  });
-});
-
-// Comando customizado para atualizar usuário (PUT /usuarios/{id})
-Cypress.Commands.add("atualizarUsuarioApi", (id, dados = {}) => {
-  // Envia a requisição PUT para atualizar os dados do usuário
-  cy.request({
-    // Define o verbo HTTP PUT
-    method: "PUT",
-    // Concatena o ID na URL do endpoint
-    url: `/usuarios/${id}`,
+    url: `/usuarios/${id}`, // Permite validar cenários de usuário não encontrado (400) failOnStatusCode: false, }); });  // Comando customizado para atualizar usuário (PUT /usuarios/{id}) Cypress.Commands.add("atualizarUsuarioApi", (id, dados = {}) => { // Envia a requisição PUT para atualizar os dados do usuário cy.request({ // Define o verbo HTTP PUT method: "PUT", // Concatena o ID na URL do endpoint url: `/usuarios/${id}`,
     // Envia os novos dados no corpo da requisição
     body: dados,
     // Permite validar cenários negativos sem quebrar automaticamente
@@ -676,19 +686,36 @@ Cypress.Commands.add("deletarUsuarioApi", (id) => {
     // Define o verbo HTTP DELETE
     method: "DELETE",
     // Concatena o ID na URL do endpoint
-    url: `/usuarios/${id}`,
-    // Permite validar cenários negativos sem quebrar automaticamente
-    failOnStatusCode: false,
+    url: `/usuarios/${id}`, // Permite validar cenários negativos sem quebrar automaticamente failOnStatusCode: false, }); }); ```  #### 2. Refatorando o Ciclo CRUD (`cypress/e2e/api/usuarios-crud.cy.js`) Compare como o teste do Módulo 03 fica muito mais curto, legível e profissional usando os novos Custom Commands + `mensagens-api.json`:  ```javascript // cypress/e2e/api/usuarios-crud.cy.js  // Importa o Faker para montar o payload inicial de forma dinâmica import { fakerPT_BR as faker } from "@faker-js/faker";  // Agrupa os cenários do ciclo CRUD usando Custom Commands describe("API ServeRest - Ciclo CRUD com Custom Commands", () => { // Variável que armazenará as mensagens carregadas da fixture let mensagens;  // Carrega a fixture de mensagens uma única vez antes dos testes before(() => { cy.fixture("mensagens-api").then((dados) => { mensagens = dados; }); });  // Executa o ciclo completo: POST -> GET -> PUT -> DELETE -> GET (confirmação) it("Deve executar o ciclo CRUD completo usando Custom Commands", () => { // Define a massa inicial dinâmica para reutilizar nas validações e no PUT const payload = { nome: faker.person.fullName(), email: faker.internet.email(), password: faker.internet.password({ length: 8 }), administrador: "true", };  // 1. POST: cria o usuário via Custom Command cy.criarUsuarioApi(payload).then((resPost) => { expect(resPost.status).to.eq(201); expect(resPost.body.message).to.eq(mensagens.cadastroSucesso); expect(resPost.body._id).to.match(/^[a-zA-Z0-9]{16}$/);  // Guarda o _id gerado para reutilizar nas próximas etapas const userId = resPost.body._id;  // 2. GET: consulta o usuário criado via Custom Command cy.buscarUsuarioApi(userId).then((resGet) => { expect(resGet.status).to.eq(200); expect(resGet.body.nome).to.eq(payload.nome); expect(resGet.body.email).to.eq(payload.email); expect(resGet.body.administrador).to.eq(payload.administrador); });  // 3. PUT: atualiza apenas o nome mantendo os demais dados com spread operator cy.atualizarUsuarioApi(userId, { ...payload, nome: `${payload.nome} Atualizado`,
+      }).then((resPut) => {
+        expect(resPut.status).to.eq(200);
+        expect(resPut.body.message).to.eq(mensagens.registroAlterado);
+      });
+
+      // 4. DELETE: remove o usuário ao final para manter o ambiente limpo
+      cy.deletarUsuarioApi(userId).then((resDelete) => {
+        expect(resDelete.status).to.eq(200);
+        expect(resDelete.body.message).to.eq(mensagens.registroExcluido);
+      });
+
+      // 5. GET (confirmação): garante que o usuário não existe mais
+      cy.buscarUsuarioApi(userId).then((resGetPosDelete) => {
+        expect(resGetPosDelete.status).to.eq(400);
+        expect(resGetPosDelete.body.message).to.eq(mensagens.usuarioNaoEncontrado);
+      });
+    });
   });
 });
-```
+````
+
+---
 
 ### 🛠️ Atividades Práticas
 
-1. Criar o comando **`cy.criarUsuarioApi(dados = {})`** com `fakerPT_BR`, operador `??` e `failOnStatusCode: false`.
-2. Criar os comandos **`cy.buscarUsuarioApi(id)`**, **`cy.atualizarUsuarioApi(id, dados = {})`** e **`cy.deletarUsuarioApi(id)`**.
-3. Criar o comando **`cy.loginApi(email, password)`** (opcional/bônus para preparar o terreno para fluxos autenticados) e validar o retorno do `authorization` token.
-4. Refatorar o arquivo `usuarios-crud.cy.js` para usar exclusivamente os novos Custom Commands, deixando o código legível e enxuto.
+1. Criar o comando `cy.criarUsuarioApi(dados = {})` no `cypress/support/commands.js` utilizando `fakerPT_BR`, operador `??` e `failOnStatusCode: false`.
+2. Criar os comandos `cy.buscarUsuarioApi(id)`, `cy.atualizarUsuarioApi(id, dados = {})` e `cy.deletarUsuarioApi(id)` no mesmo arquivo.
+3. Refatorar o arquivo `cypress/e2e/api/usuarios-crud.cy.js` para substituir as chamadas `cy.request()` diretas pelos novos Custom Commands.
+4. **Desafio Bônus:** Criar o comando `cy.loginApi(email, password)` (`POST /login`) e validar o retorno do token `authorization` para preparar o terreno para fluxos autenticados.
 
 📹 **Assista à aula prática e demonstração do Módulo 5:**
 <br>
