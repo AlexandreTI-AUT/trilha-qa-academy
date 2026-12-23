@@ -717,9 +717,9 @@ Cypress.Commands.add("deletarUsuarioApi", (id) => {
 3. Refatorar o arquivo `cypress/e2e/api/usuarios-crud.cy.js` para substituir as chamadas `cy.request()` diretas pelos novos Custom Commands.
 4. **Desafio Bônus:** Criar o comando `cy.loginApi(email, password)` (`POST /login`) e validar o retorno do token `authorization` para preparar o terreno para fluxos autenticados.
 
-📹 **Assista à aula prática e demonstração do Módulo 5:**
+📹 **Assista à aula prática e demonstração do Módulo 5 (Parte 1):**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+[![Sprint 09 | Módulo 05 (Parte 1): Custom Commands de API & Clean Code no Cypress 16.6.0](https://img.youtube.com/vi/sMPCFVoDZzk/maxresdefault.jpg)](https://youtu.be/sMPCFVoDZzk)
 
 ---
 
