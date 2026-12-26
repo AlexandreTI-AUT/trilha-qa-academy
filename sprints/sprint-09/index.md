@@ -727,50 +727,210 @@ Cypress.Commands.add("deletarUsuarioApi", (id) => {
 
 ---
 
-## 📒 Módulo 06: Execução Headless e Relatórios com Allure Report
+## 📓 Módulo 06: Execução Headless, Allure Report e Logs de API
 
 ### 🎯 Objetivo
 
-Rodar toda a suíte de API em modo Headless pelo terminal (`npx cypress run` e `--spec`) e gerar o dashboard interativo no **Allure Report**.
+Instalar e configurar o **Allure Report** no projeto `sprint-09-cypress-api`, executar toda a suíte de API em modo **Headless** pelo terminal (`npx cypress run` e `--spec`), gerar o dashboard interativo e evoluir os Custom Commands com **logs detalhados de Request e Response em JSON** anexados diretamente em cada teste.
 
-### 📖 Conceito Teórico & Exemplo
+---
 
-No dia a dia e em esteiras de CI/CD, executamos os testes pelo terminal em **modo Headless** (`npx cypress run`), que dispensa a interface visual, é mais rápido e gera os arquivos de resultado que o **Allure Report** transforma em gráficos e relatórios detalhados de execução.
+### 📖 Por que Logs de API importam mais que Screenshots aqui?
+
+Na Sprint de **automação Web**, o Allure brilha com screenshots e vídeos da tela. Em **testes de API** (`cy.request`), não existe interface visual — quando um cenário falha no modo Headless ou no CI/CD, o QA precisa enxergar exatamente:
+
+- **Qual requisição foi enviada** (Método HTTP, URL e Body/Payload);
+- **O que a API respondeu** (Status Code e Response Body em JSON).
+
+Anexando essas informações como evidências no Allure (`allure.attachment`), cada falha vira um relatório pronto para análise e abertura de bug.
+
+---
+
+### 💻 Passo a Passo Prático
+
+#### 1. Instalação das dependências do Allure
+
+No terminal, dentro da pasta do projeto (`sprint-09-cypress-api`), instale o plugin para Cypress e a CLI do Allure como dependências de desenvolvimento:
 
 ```bash
-# Executa apenas um arquivo de teste específico usando --spec
+npm install -D allure-cypress allure-commandline
+```
+
+#### 2. Configuração do `cypress.config.js`
+
+Adicione o `allureCypress` no `setupNodeEvents`:
+
+```javascript
+// cypress.config.js
+const { defineConfig } = require("cypress");
+const { allureCypress } = require("allure-cypress/reporter");
+
+module.exports = defineConfig({
+  e2e: {
+    baseUrl: "[https://serverest.dev](https://serverest.dev)",
+    setupNodeEvents(on, config) {
+      // Habilita a geração dos arquivos brutos do Allure em allure-results/
+      allureCypress(on, config, {
+        resultsDir: "allure-results",
+      });
+      return config;
+    },
+  },
+});
+```
+
+#### 3. Importação no `cypress/support/e2e.js`
+
+Garanta que o suporte do Allure seja carregado antes das specs:
+
+```javascript
+// cypress/support/e2e.js
+import "./commands";
+import "allure-cypress";
+```
+
+#### 4. Atualização do `.gitignore`
+
+Evite subir os resultados temporários e o HTML gerado para o repositório:
+
+```gitignore
+# Allure Report
+allure-results/
+allure-report/
+```
+
+#### 5. Scripts no `package.json`
+
+```json
+"scripts": {
+  "cy:open": "cypress open",
+  "cy:run": "cypress run",
+  "allure:generate": "allure generate allure-results --clean -o allure-report",
+  "allure:open": "allure open allure-report"
+}
+```
+
+#### 6. Anexando Logs de API (Request/Response) no Allure (`cypress/support/commands.js`)
+
+> **Dica:** Caso o Cypress exiba erro ao importar `allure-js-commons`, instale-o explicitamente com `npm install -D allure-js-commons`.
+
+```javascript
+// cypress/support/commands.js
+
+// Importa a instância do Faker configurada para Português (Brasil)
+import { fakerPT_BR as faker } from "@faker-js/faker";
+import * as allure from "allure-js-commons";
+
+// Função auxiliar (arrow function) para anexar detalhes da requisição e resposta no Allure
+const anexarLogApi = (titulo, dados) => {
+  allure.attachment(titulo, JSON.stringify(dados, null, 2), "application/json");
+};
+
+// Comando customizado para criar usuário (POST /usuarios)
+// "dados = {}" evita erro caso o comando seja chamado sem argumentos
+Cypress.Commands.add("criarUsuario", (dados = {}) => {
+  // Monta o payload usando o valor recebido em "dados" ou gerando via Faker com "??"
+  const payload = {
+    nome: dados.nome ?? faker.person.fullName(),
+    email: dados.email ?? faker.internet.email(),
+    password: dados.password ?? faker.internet.password({ length: 8 }),
+    administrador: dados.administrador ?? "true",
+  };
+
+  // Envia a requisição POST
+  cy.request({
+    method: "POST",
+    url: "/usuarios",
+    body: payload,
+    failOnStatusCode: false,
+  }).then((res) => {
+    anexarLogApi(`POST /usuarios - Status ${res.status}`, {
+      request: payload,
+      status: res.status,
+      response: res.body,
+    });
+
+    cy.wrap(res);
+  });
+});
+
+// Comando customizado para buscar usuário por ID (GET /usuarios/{id})
+Cypress.Commands.add("buscarUsuario", (id) => {
+  cy.request({
+    method: "GET",
+    url: `/usuarios/${id}`,
+    failOnStatusCode: false,
+  }).then((res) => {
+    anexarLogApi(`GET /usuarios/${id} - Status ${res.status}`, {
+      status: res.status,
+      response: res.body,
+    });
+
+    cy.wrap(res);
+  });
+});
+
+// Comando customizado para atualizar usuário (PUT /usuarios/{id})
+// "dados = {}" evita erro caso o comando seja chamado sem body
+Cypress.Commands.add("atualizarUsuario", (id, dados = {}) => {
+  cy.request({
+    method: "PUT",
+    url: `/usuarios/${id}`,
+    body: dados,
+    failOnStatusCode: false,
+  }).then((res) => {
+    anexarLogApi(`PUT /usuarios/${id} - Status ${res.status}`, {
+      request: dados,
+      status: res.status,
+      response: res.body,
+    });
+
+    cy.wrap(res);
+  });
+});
+
+// Comando customizado para deletar usuário (DELETE /usuarios/{id})
+Cypress.Commands.add("deletarUsuario", (id) => {
+  cy.request({
+    method: "DELETE",
+    url: `/usuarios/${id}`,
+    failOnStatusCode: false,
+  }).then((res) => {
+    anexarLogApi(`DELETE /usuarios/${id} - Status ${res.status}`, {
+      status: res.status,
+      response: res.body,
+    });
+
+    cy.wrap(res);
+  });
+});
+```
+
+#### 7. Execução Headless e geração do relatório no terminal
+
+```bash
+# Executa apenas uma spec específica em modo Headless
 npx cypress run --spec "cypress/e2e/api/usuarios-crud.cy.js"
 
-# Executa toda a suíte de API usando o script configurado no package.json
+# Executa toda a suíte de API pelo script do package.json
 npm run cy:run
 
-# Compila os resultados brutos (allure-results/) em um relatório HTML (allure-report/)
+# Compila os resultados brutos (allure-results/) em HTML (allure-report/)
 npm run allure:generate
 
 # Abre o dashboard interativo do Allure Report no navegador
 npm run allure:open
 ```
 
-```json
-// Trecho do package.json
-"scripts": {
-  // Abre a interface gráfica do Cypress para desenvolvimento/debug
-  "cy:open": "cypress open",
-  // Executa todos os testes em modo Headless pelo terminal
-  "cy:run": "cypress run",
-  // Gera o relatório HTML do Allure limpando resultados anteriores (--clean)
-  "allure:generate": "allure generate allure-results --clean -o allure-report",
-  // Sobe um servidor local e abre o relatório Allure no navegador
-  "allure:open": "allure open allure-report"
-}
-```
+---
 
 ### 🛠️ Atividades Práticas
 
-1. Instalar `allure-cypress` e `allure-commandline` (`--save-dev`) e configurar `cypress.config.js`, `cypress/support/e2e.js` e `.gitignore`.
+1. Instalar `allure-cypress` e `allure-commandline` (`-D` / `--save-dev`) e configurar `cypress.config.js`, `cypress/support/e2e.js` e `.gitignore`.
 2. Adicionar os scripts `cy:open`, `cy:run`, `allure:generate` e `allure:open` no `package.json`.
-3. Executar uma spec única com `--spec` (ex.: `npx cypress run --spec "cypress/e2e/api/usuarios-crud.cy.js"`) e depois toda a suíte com `npm run cy:run`.
-4. Gerar e abrir o dashboard (`npm run allure:generate` + `npm run allure:open`), verificando os tempos de execução e logs de cada requisição na aba _Suites_.
+3. Criar a função auxiliar `anexarLogApi` no `cypress/support/commands.js` e aplicar o `allure.attachment()` nos comandos `criarUsuarioApi`, `buscarUsuarioApi`, `atualizarUsuarioApi` e `deletarUsuarioApi` (lembrando do `cy.wrap(res)` ao final para manter o encadeamento).
+4. Executar uma spec isolada com `--spec` e depois toda a suíte com `npm run cy:run`.
+5. Gerar e abrir o dashboard (`npm run allure:generate` + `npm run allure:open`) e conferir na aba **Suites** os anexos JSON de cada requisição.
 
 📹 **Assista à aula prática e demonstração do Módulo 6:**
 <br>
