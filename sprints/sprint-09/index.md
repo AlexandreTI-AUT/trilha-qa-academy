@@ -721,6 +721,10 @@ Cypress.Commands.add("deletarUsuarioApi", (id) => {
 <br>
 [![Sprint 09 | Módulo 05 (Parte 1): Custom Commands de API & Clean Code no Cypress 16.6.0](https://img.youtube.com/vi/sMPCFVoDZzk/maxresdefault.jpg)](https://youtu.be/sMPCFVoDZzk)
 
+📹 **Assista à aula prática e demonstração do Módulo 5 (Parte 2):**
+<br>
+[![Sprint 09 | Módulo 05 (Parte 2): Refatorando o CRUD com Custom Commands no Cypress 16.6.0](https://img.youtube.com/vi/0dd6c8g73TM/maxresdefault.jpg)](https://youtu.be/0dd6c8g73TM)
+
 ---
 
 ## 📒 Módulo 06: Execução Headless e Relatórios com Allure Report
