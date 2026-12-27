@@ -938,93 +938,208 @@ npm run allure:open
 
 ---
 
-## 🏆 Módulo 07: Projeto Final — Suíte de Automação de API (CRUD de Usuários)
+## 📓 Módulo 07: Projeto Final — Análise de Swagger e Suíte Completa de Usuários
 
-📹 **Assista ao vídeo de explicação do Projeto Final (Módulo 7):**
+### 🎯 Objetivo
+
+Analisar a documentação do **Swagger da API ServeRest** (`https://serverest.dev/swagger?lang=en`), mapear o escopo completo do recurso `/usuarios` e automatizar uma suíte de testes de nível profissional utilizando tudo o que foi construído na **Sprint 09**:
+
+- **Custom Commands** (`criarUsuario`, `buscarUsuario`, `atualizarUsuario`, `deletarUsuario`);
+- **Faker** (massa dinâmica sem depender de dados fixos);
+- **Fixtures** (mensagens esperadas centralizadas);
+- **Logs de API em JSON** anexados automaticamente no **Allure Report**;
+- **Execução Headless** via terminal (`npm run cy:run`).
+
+---
+
+📹 **Assista à aula prática e demonstração do Módulo 7:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Projeto Final)_
+[![Sprint 09 | Módulo 07: Projeto Final — Análise de Swagger e Suíte Completa de API (Cypress 16.6.0)](https://img.youtube.com/vi/W4RThpYTFB8/maxresdefault.jpg)](https://youtu.be/W4RThpYTFB8)
 
-### 🎯 Objetivo do Projeto
+---
 
-Consolidar toda a **Sprint 09** criando um repositório público de portfólio (`sprint-09-cypress-api`) com a automação completa do **CRUD de Usuários** do ServeRest, usando boas práticas de código, documentação clara e entrega via GitHub Issues.
+### 🔍 Análise do Swagger (`/usuarios`) e Escopo do Projeto Final
 
-### 🛠️ Atividades Práticas
+Antes de escrever código, analise o contrato no Swagger (`POST /usuarios`, `GET /usuarios/{_id}`, `PUT /usuarios/{_id}` e `DELETE /usuarios/{_id}`) para levantar os cenários **positivos**, **negativos** e as **validações de regra de negócio**.
 
-1. Criar o repositório público `sprint-09-cypress-api`, criar a branch `feat/api-usuarios-serverest` e garantir `.gitignore` limpo (`node_modules/`, `allure-results/`, `allure-report/`).
-2. Garantir a implementação completa do CRUD de usuários (`POST`, `GET`, `PUT`, `DELETE`) com cenários positivos e negativos usando Custom Commands, `@faker-js/faker` e Fixtures.
-3. Executar `npm run cy:run`, gerar o Allure Report, preencher o `README.md` com instruções claras de instalação/execução e fazer _Pull Request_ + _Merge_ na `main`.
-4. Registrar a entrega oficial abrindo uma **Issue** em `AlexandreTI-AUT/trilha-qa-academy`.
+#### 1. `POST /usuarios` — Criar Usuário (Cobertura Completa)
 
-### 📂 Estrutura Esperada do Repositório
+| Tipo         | Cenário                                 | Payload / Condição                                             | Status Esperado | Validação Principal                                                                |
+| :----------- | :-------------------------------------- | :------------------------------------------------------------- | :-------------: | :--------------------------------------------------------------------------------- |
+| **Positivo** | Criar usuário administrador com sucesso | Dados válidos + `administrador: "true"`                        |      `201`      | Mensagem de sucesso + `_id` (16 chars) + **Double Check no `GET /usuarios/{_id}`** |
+| **Positivo** | Criar usuário comum com sucesso         | Dados válidos + `administrador: "false"`                       |      `201`      | Mensagem de sucesso + `_id` (16 chars) + **Double Check no `GET /usuarios/{_id}`** |
+| **Negativo** | E-mail já cadastrado (duplicidade)      | Criar um usuário e enviar o mesmo `email` em um segundo `POST` |      `400`      | `"Este email já está sendo usado"`                                                 |
+| **Negativo** | Campos obrigatórios ausentes            | Enviar `{}` (body vazio)                                       |      `400`      | Mensagens obrigatórias para `nome`, `email`, `password` e `administrador`          |
+| **Negativo** | E-mail em formato inválido              | `email: "email-invalido"`                                      |      `400`      | `"email deve ser um email válido"`                                                 |
+| **Negativo** | `administrador` com valor inválido      | `administrador: "talvez"` ou booleano fora do contrato string  |      `400`      | `"administrador deve ser 'true' ou 'false'"`                                       |
+
+#### 2. `GET /usuarios/{_id}` — Double Check e Consulta
+
+| Tipo         | Cenário                    | Condição                                | Status Esperado | Validação Principal                                                             |
+| :----------- | :------------------------- | :-------------------------------------- | :-------------: | :------------------------------------------------------------------------------ |
+| **Positivo** | Double check pós-criação   | Consultar o `_id` retornado pelo `POST` |      `200`      | Confirmar persistência dos campos `nome`, `email`, `password` e `administrador` |
+| **Negativo** | Buscar usuário inexistente | Enviar um `_id` inválido/inexistente    |      `400`      | `"Usuário não encontrado"`                                                      |
+
+#### 3. `PUT /usuarios/{_id}` — Atualização
+
+| Tipo         | Cenário                              | Condição                                                                              | Status Esperado | Validação Principal                                                |
+| :----------- | :----------------------------------- | :------------------------------------------------------------------------------------ | :-------------: | :----------------------------------------------------------------- |
+| **Positivo** | Atualizar dados de usuário existente | Criar usuário via `POST`, atualizar `nome` (com `...dadosAtuais`) e validar alteração |      `200`      | `"Registro alterado com sucesso"` + confirmar novo `nome` no `GET` |
+
+#### 4. `DELETE /usuarios/{_id}` — Exclusão
+
+| Tipo         | Cenário                   | Condição                                                                 | Status Esperado | Validação Principal                                                                     |
+| :----------- | :------------------------ | :----------------------------------------------------------------------- | :-------------: | :-------------------------------------------------------------------------------------- |
+| **Positivo** | Excluir usuário existente | Criar usuário via `POST`, executar `DELETE` e confirmar remoção no `GET` |      `200`      | `"Registro excluído com sucesso"` + `GET` retornando `400` (`"Usuário não encontrado"`) |
+
+---
+
+### 📂 Estrutura Recomendada para o Projeto Final
 
 ```text
-sprint-09-cypress-api/
-├── .gitignore
-├── README.md
-├── package.json
-├── cypress.config.js
-└── cypress/
-    ├── e2e/
-    │   └── api/
-    │       ├── usuarios-get.cy.js
-    │       ├── usuarios-post.cy.js
-    │       └── usuarios-crud.cy.js
-    ├── fixtures/
-    │   └── mensagens-api.json
-    └── support/
-        ├── commands.js
-        └── e2e.js
+cypress/
+├── e2e/
+│   └── api/
+│       └── usuarios-projeto-final.cy.js   # Suíte final (POST positivos/negativos, GET, PUT, DELETE)
+├── fixtures/
+│   └── mensagens-api.json                 # Mensagens esperadas da API (Swagger)
+└── support/
+    ├── commands.js                        # Custom Commands + arrow function anexarLogApi (Allure)
+    └── e2e.js                             # Importação de ./commands e allure-cypress
 ```
 
-### 📄 Template Pronto de `README.md` para o Seu Repositório
+### 📝 Atualizando `cypress/fixtures/mensagens-api.json`
 
-Copie e cole o modelo abaixo no `README.md` do seu projeto **`sprint-09-cypress-api`**, ajustando os seus dados:
+Adicione as mensagens de erro mapeadas na análise do Swagger:
 
-````markdown
-# 🧪 Automação de Testes de API — ServeRest com Cypress
+```json
+{
+  "cadastroSucesso": "Cadastro realizado com sucesso",
+  "registroAlterado": "Registro alterado com sucesso",
+  "registroExcluido": "Registro excluído com sucesso",
+  "usuarioNaoEncontrado": "Usuário não encontrado",
+  "emailJaUsado": "Este email já está sendo usado",
+  "nomeObrigatorio": "nome é obrigatório",
+  "emailObrigatorio": "email é obrigatório",
+  "emailInvalido": "email deve ser um email válido",
+  "passwordObrigatorio": "password é obrigatório",
+  "administradorObrigatorio": "administrador é obrigatório",
+  "administradorInvalido": "administrador deve ser 'true' ou 'false'"
+}
+```
 
-Suíte de testes automatizados de API desenvolvida como Projeto Final da **Sprint 09 da Trilha QA Academy**, cobrindo o **CRUD completo de Usuários** (`POST`, `GET`, `PUT` e `DELETE`) da API [ServeRest](https://serverest.dev/).
+---
 
-## 🛠️ Tecnologias Utilizadas
+### 🛠️ Atividades Práticas (Checklist de Entrega)
 
-- [Cypress](https://www.cypress.io/) (`cy.request`) — Framework de automação de testes
-- [@faker-js/faker](https://fakerjs.dev/) — Geração de massa de dados dinâmica e idempotente
-- [Allure Report](https://allurereport.org/) — Relatórios interativos de execução
-- JavaScript / Node.js
-
-## 📂 Estrutura do Projeto
-
-- `cypress/e2e/api/` — Specs de teste (`usuarios-get.cy.js`, `usuarios-post.cy.js` e `usuarios-crud.cy.js`)
-- `cypress/fixtures/` — Mensagens esperadas da API (`mensagens-api.json`)
-- `cypress/support/commands.js` — Custom Commands reutilizáveis (`cy.criarUsuarioApi`, `cy.buscarUsuarioApi`, `cy.atualizarUsuarioApi`, `cy.deletarUsuarioApi`)
-
-## ✅ Cenários Automatizados
-
-- **GET:** listagem de usuários (`200`) e busca por ID inexistente (`400`).
-- **POST:** criação de usuário válido (`201`), e-mail duplicado (`400`) e validação de campos obrigatórios (`400`).
-- **CRUD Completo:** `POST` → `GET` → `PUT` → `DELETE` de forma idempotente.
-
-## 🚀 Como Executar o Projeto
-
-1. Clone o repositório e instale as dependências:
+1. **Analisar o Swagger** de `/usuarios` e conferir todos os status codes e mensagens obrigatórias.
+2. **Atualizar a fixture `mensagens-api.json`** com todas as mensagens positivas e negativas.
+3. **Criar o arquivo `usuarios-projeto-final.cy.js`** organizando os testes em `describe` ou `context` (`POST`, `GET`, `PUT`, `DELETE`).
+4. **Garantir independência dos testes:** sempre criar a própria massa com `cy.criarUsuario()` e excluir ao final com `cy.deletarUsuario()`.
+5. **Reutilizar os Custom Commands** com `anexarLogApi` (Allure) e `cy.wrap(res)` — sem `cy.request()` cru no arquivo `.cy.js`.
+6. **Rodar em modo Headless e gerar o relatório:**
    ```bash
-   git clone https://github.com/SEU-USUARIO/sprint-09-cypress-api.git
-   cd sprint-09-cypress-api
-   npm install
-   ```
-2. Execute os testes:
-   - **Modo Interativo:** `npm run cy:open`
-   - **Modo Headless:** `npm run cy:run`
-3. Gere e visualize o relatório Allure (requer Java JDK 8+):
-   ```bash
+   npm run cy:run
    npm run allure:generate
    npm run allure:open
    ```
+7. **Validar no Allure Report (aba Suites):** confirmar que todos os cenários passaram e que cada requisição possui seu anexo JSON de `request`, `status` e `response`.
 
-## 👨‍💻 Autor
+### 🌟 Desafio Extra (Diferencial de Portfólio)
 
-Desenvolvido por **[Seu Nome]** — [LinkedIn](https://www.linkedin.com/in/SEU-LINKEDIN/)
-````
+- Validar o **double check do `PUT`**: após alterar o `nome`, fazer um `GET /usuarios/{_id}` e confirmar que o novo nome foi realmente persistido no banco.
+- Incluir um teste negativo no `POST` tentando criar usuário com **e-mail já existente**, usando o e-mail de um usuário recém-criado e limpando a massa ao final.
+- Subir o projeto no **GitHub** com um `README.md` documentando o escopo analisado no Swagger e os comandos para execução.
+
+---
+
+### 📁 Nome Recomendado para o Repositório no GitHub
+
+Para manter o padrão da **Trilha QA Academy**, recomendamos usar:
+
+- **`sprint-09-cypress-api`** _(padrão recomendado para entrega)_
+
+Caso queira personalizar o nome pensando no seu portfólio no GitHub e LinkedIn, você também pode optar por:
+
+- **`serverest-api-cypress`** _(curto, direto e ótimo para portfólio)_
+- **`qa-api-automation-serverest`** _(deixa claro o papel de QA e o tipo de automação)_
+- **`cypress-api-serverest-allure`** _(destaca as duas principais ferramentas da stack)_
+
+---
+
+### 📄 Template do `.gitignore`
+
+Salve na raiz do projeto com o nome exato `.gitignore`:
+
+```gitignore
+# Dependências
+node_modules/
+
+# Cypress (evidências e downloads gerados localmente)
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
+
+# Allure Report
+allure-results/
+allure-report/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema Operacional (macOS)
+.DS_Store
+
+# Editor (VS Code)
+.vscode/
+```
+
+---
+
+### ✍️ Dicas para um `README.md` de Destaque no seu Projeto
+
+Um bom `README.md` transforma o seu projeto de estudo em um **case de portfólio** para recrutadores. Inclua:
+
+1. **Título e Resumo:** explique em 2 linhas que o projeto automatiza testes de API no **ServeRest** com **Cypress 16.6.0** e **Allure Report**.
+2. **Tecnologias Utilizadas:** Cypress, JavaScript, Faker, Fixtures, Custom Commands e Allure Report.
+3. **Cenários Cobertos:** copie ou resuma a tabela de cenários positivos e negativos do `/usuarios` levantada na análise do Swagger.
+4. **Como Executar o Projeto:** liste os comandos `npm install`, `npm run cy:run`, `npm run allure:generate` e `npm run allure:open`.
+5. **Evidências:** adicione um print do terminal (`All specs passed!`) e/ou do dashboard do **Allure Report** mostrando os logs de API em JSON.
+
+---
+
+### ⬆️ Como Enviar seu Projeto para o GitHub
+
+1. **Crie um repositório vazio no GitHub** (sem marcar `README` ou `.gitignore`, pois você já tem os arquivos locais) com o nome escolhido.
+2. **No terminal**, dentro da pasta do projeto, execute:
+
+```bash
+# 1. Inicializa o repositório Git local
+git init
+
+# 2. Adiciona todos os arquivos (respeitando o .gitignore)
+git add .
+
+# 3. Confere o que será enviado (garanta que node_modules/ e allure-results/ NÃO apareçam)
+git status
+
+# 4. Faz o primeiro commit
+git commit -m "feat: projeto final sprint 09 - automacao de api serverest com cypress e allure"
+
+# 5. Garante que a branch principal se chama main
+git branch -M main
+
+# 6. Conecta o projeto local ao repositório no GitHub (substitua pela sua URL)
+git remote add origin [https://github.com/SEU-USUARIO/NOME-DO-REPOSITORIO.git](https://github.com/SEU-USUARIO/NOME-DO-REPOSITORIO.git)
+
+# 7. Envia os arquivos para o GitHub
+git push -u origin main
+```
 
 ---
 
