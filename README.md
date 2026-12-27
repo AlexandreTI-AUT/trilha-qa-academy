@@ -35,8 +35,8 @@ O material é estruturado em **Sprints** (ciclos de aprendizado). Em cada Sprint
 - [Sprint 05: SQL e Banco de Dados para QA: Guia Prático de Validação](./sprints/sprint-05/) _(Disponível)_
 - [Sprint 06: Versionamento com Git e GitHub para QA](./sprints/sprint-06/) _(Disponível)_
 - [Sprint 07: JavaScript para QA: Introdução à Lógica de Programação](./sprints/sprint-07/) _(Disponível)_
-- [Sprint 08: Automação Web E2E com Cypress (`front.serverest.dev`)](./sprints/sprint-08/) _(Disponível)_
-- [Sprint 09: Automação de API com Cypress (`serverest.dev`)](./sprints/sprint-09/) _(Em desenvolvimento)_
+- [Sprint 09: Automação de API com Cypress (`serverest.dev`)](./sprints/sprint-09/) _(Disponível)_
+- [Sprint 10: CI/CD com GitHub Actions e Quality Gates](./sprints/sprint-10/) _(Em desenvolvimento)_
 
 ---
 

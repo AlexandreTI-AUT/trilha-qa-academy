@@ -1,0 +1,409 @@
+![Banner Trilha QA Academy](../../assets/images/banner-site.jpg)
+
+# 🚀 Sprint 10: CI/CD com GitHub Actions e Quality Gates
+
+**Projeto Base:** Repositório da **Sprint 09** (`sprint-09-cypress-api` — Automação de API)  
+_(Opcional: você também pode aplicar exatamente a mesma estrutura no seu repositório da **Sprint 08** — `sprint-08-cypress-e2e` — para rodar sua suíte de Automação Web na nuvem!)_
+
+**Objetivo Geral:** Evoluir a suíte de **Automação com Cypress + Allure Report** para rodar automaticamente na nuvem a cada `push` e `pull_request`, gerar evidências, publicar o dashboard online via **GitHub Pages** e proteger a branch principal com **Quality Gates**.
+
+---
+
+### 📋 Visão Geral dos Módulos
+
+| Módulo        | Tema                                          | Foco Prático                                                           |
+| :------------ | :-------------------------------------------- | :--------------------------------------------------------------------- |
+| **Módulo 01** | Fundamentos de CI/CD e Anatomia do YAML       | Conceitos de CI/CD e primeiro workflow `hello-world.yml`               |
+| **Módulo 02** | Primeiro Workflow Cypress na Nuvem            | Executar `npm run cy:run` no `push` e `pull_request`                   |
+| **Módulo 03** | Execução Manual, `env` e Cache                | `workflow_dispatch`, variáveis de ambiente e cache do `npm`/Cypress    |
+| **Módulo 04** | Allure Report no Pipeline e Artifacts         | Gerar relatório no runner Linux e salvar evidências com `if: always()` |
+| **Módulo 05** | Publicação no GitHub Pages (CD de Evidências) | Permissões do repositório e deploy automático do dashboard Allure      |
+| **Módulo 06** | Quality Gates e Badge no `README.md`          | Branch Protection Rules na `main` + badge de status no repositório     |
+| **Módulo 07** | Projeto Final e Entrega Oficial               | Consolidação do pipeline, documentação e envio via aba **Issues**      |
+
+---
+
+## 📓 Módulo 01: Fundamentos de CI/CD e Anatomia do YAML (Hello World)
+
+### 🎯 Objetivo
+
+Entender na prática o que é **CI/CD**, como o **GitHub Actions** funciona por baixo dos panos, aprender a ler e escrever arquivos **YAML** sem medo e criar o seu **primeiro workflow ("Hello World")** rodando em uma máquina Linux na nuvem — antes de conectarmos o Cypress.
+
+### 📖 O que é CI/CD? (Sem complicação)
+
+| Sigla  | Nome                                           | O que significa no dia a dia do QA?                                                                                                                                         |
+| :----- | :--------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CI** | _Continuous Integration_ (Integração Contínua) | Toda vez que alguém envia código (`push`) ou abre um Pull Request (`pull_request`), os testes rodam **automaticamente na nuvem** para garantir que nada quebrou.            |
+| **CD** | _Continuous Delivery_ (Entrega Contínua)       | Depois que os testes passam, o próprio pipeline pode gerar e **publicar entregas automaticamente** — no nosso caso, o **Allure Report** em uma URL pública no GitHub Pages. |
+
+> **Dica de carreira:** No mercado, empresas não rodam testes só na máquina do QA. Elas usam ferramentas de CI/CD como **GitHub Actions**, GitLab CI, Jenkins ou Bitbucket Pipelines. Saber configurar um workflow do zero é um dos maiores diferenciais para vagas de QA Júnior e Pleno!
+
+### ⚙️ Anatomia do GitHub Actions
+
+O GitHub Actions lê arquivos `.yml` (ou `.yaml`) colocados obrigatoriamente dentro da pasta `.github/workflows/`.
+
+| Palavra-chave  | Significado                                                      | Exemplo                                          |
+| :------------- | :--------------------------------------------------------------- | :----------------------------------------------- |
+| `name`         | Nome amigável exibido na aba **Actions**                         | `name: Meu Primeiro Workflow`                    |
+| `on`           | **Gatilho (Trigger):** quando o pipeline deve rodar?             | `push`, `pull_request`, `workflow_dispatch`      |
+| `jobs`         | Conjunto de tarefas que o pipeline vai executar                  | `jobs:` → `saudacao:`                            |
+| `runs-on`      | Sistema operacional do runner (máquina virtual)                  | `ubuntu-latest`                                  |
+| `steps`        | Lista ordenada de passos executados dentro do job                | `- name: ...`                                    |
+| `run` / `uses` | `run` executa comandos de terminal; `uses` usa uma Action pronta | `run: echo "Olá!"` / `uses: actions/checkout@v4` |
+
+> **Regra de ouro do YAML:** use sempre **2 espaços** por nível de indentação (nunca use `TAB`).
+
+### 💻 Passo a Passo: `hello-world.yml`
+
+Crie o arquivo `.github/workflows/hello-world.yml` na raiz do seu repositório:
+
+```yaml
+name: Hello World - GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  saudacao:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Exibir mensagem de boas-vindas
+        run: echo "🚀 Olá, Trilha QA Academy! Meu primeiro workflow está no ar!"
+
+      - name: Verificar sistema operacional e data do runner
+        run: |
+          uname -a
+          date
+```
+
+Envie para o GitHub:
+
+```bash
+git add .github/workflows/hello-world.yml
+git commit -m "ci: adiciona primeiro workflow hello world no github actions"
+git push origin main
+```
+
+### 🛠️ Atividades Práticas
+
+1. Criar a pasta `.github/workflows/` e o arquivo `hello-world.yml`.
+2. Conferir a indentação de **2 espaços**.
+3. Fazer `commit` e `push` para a `main`.
+4. Validar o **check verde (✅)** na aba **Actions** do GitHub.
+5. Testar o botão **`Run workflow`** (`workflow_dispatch`).
+
+📹 **Assista à aula prática e demonstração do Módulo 1:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+
+---
+
+## 📓 Módulo 02: Primeiro Workflow de Testes Cypress na Nuvem
+
+### 🎯 Objetivo
+
+Substituir a execução manual local pela execução automática da suíte Cypress em um runner Linux na nuvem a cada `push` e `pull_request` direcionado à branch `main`.
+
+### 💻 Passo a Passo: `ci-cypress.yml`
+
+Crie o arquivo `.github/workflows/ci-cypress.yml`:
+
+```yaml
+name: CI - Testes Cypress
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  testes-cypress:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências (build reproduzível)
+        run: npm ci
+
+      - name: Executar testes Cypress em modo Headless
+        run: npm run cy:run
+```
+
+> **Por que `npm ci` e não `npm install`?**  
+> O `npm ci` instala exatamente as versões travadas no `package-lock.json`, garantindo que o ambiente na nuvem seja idêntico e mais rápido.
+
+### 🛠️ Atividades Práticas
+
+1. Criar o arquivo `.github/workflows/ci-cypress.yml`.
+2. Garantir que o script `"cy:run": "cypress run"` existe no `package.json`.
+3. Enviar o arquivo via **nova branch + Pull Request** para ver o CI rodar automaticamente no PR.
+4. Confirmar todos os testes passando na aba **Actions**.
+
+📹 **Assista à aula prática e demonstração do Módulo 2:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+
+---
+
+## 📓 Módulo 03: Execução Manual, Variáveis de Ambiente (`env`) e Cache
+
+### 🎯 Objetivo
+
+Tornar o pipeline mais **rápido** e **flexível**, adicionando execução manual (`workflow_dispatch`), variáveis de ambiente (`env`) e **cache** das dependências e do binário do Cypress.
+
+### 💻 Atualizando `ci-cypress.yml`
+
+```yaml
+name: CI - Testes Cypress
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: # Permite disparar a suíte manualmente pela aba Actions
+
+env:
+  CYPRESS_BASE_URL: [https://serverest.dev](https://serverest.dev) # Para Sprint 08 Web, troque para [https://www.saucedemo.com](https://www.saucedemo.com)
+
+jobs:
+  testes-cypress:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js com cache do npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Cache do binário do Cypress
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            cypress-${{ runner.os }}-
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Executar testes Cypress em modo Headless
+        run: npm run cy:run
+```
+
+> **Sobre Secrets:** no mercado, dados sensíveis (tokens, senhas e chaves de API) **nunca** ficam escritos no YAML — eles são guardados em **Settings > Secrets and variables > Actions** e acessados via `${{ secrets.NOME_DO_SECRET }}`.
+
+### 🛠️ Atividades Práticas
+
+1. Adicionar `workflow_dispatch`, `env` e `actions/cache@v4` ao workflow.
+2. Executar o pipeline **duas vezes** e comparar o tempo de instalação na segunda execução (com cache ativo).
+3. Testar o disparo manual pela aba **Actions > Run workflow**.
+
+📹 **Assista à aula prática e demonstração do Módulo 3:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 3)_
+
+---
+
+## 📓 Módulo 04: Allure Report no Pipeline e Salvamento de Evidências (Artifacts)
+
+### 🎯 Objetivo
+
+Gerar o dashboard completo do **Allure Report** dentro do pipeline na nuvem e salvá-lo como **Artifact** para download — inclusive quando algum teste falhar!
+
+### ⚠️ Conceito-Chave: `if: always()`
+
+Por padrão, se um teste falhar no step `npm run cy:run`, o GitHub Actions **interrompe** os próximos steps. Adicionando `if: always()`, garantimos que o relatório do Allure seja gerado e salvo **principalmente quando houver falha**, que é quando o QA mais precisa investigar os logs JSON ou screenshots!
+
+### 💻 Adicionando Allure e Artifacts ao Workflow
+
+Acrescente estes steps ao final do job `testes-cypress` no `ci-cypress.yml`:
+
+```yaml
+- name: Gerar relatório Allure
+  if: always()
+  run: npm run allure:generate
+
+- name: Salvar Allure Report como Artifact
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: allure-report
+    path: allure-report/
+    retention-days: 7
+```
+
+_(Opcional para quem usa a Sprint 08 Web: adicione outro step com `path: cypress/screenshots/` e `if: failure()` para salvar screenshots de erro automaticamente.)_
+
+### 🛠️ Atividades Práticas
+
+1. Garantir que o script `"allure:generate"` existe no `package.json`.
+2. Adicionar os steps de geração e upload do Artifact com `if: always()`.
+3. Executar o workflow, acessar o resumo da execução na aba **Actions**, baixar o arquivo **`allure-report.zip`** na seção **Artifacts** e conferir os resultados.
+
+📹 **Assista à aula prática e demonstração do Módulo 4:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+
+---
+
+## 📓 Módulo 05: Publicação Automática do Allure Report no GitHub Pages
+
+### 🎯 Objetivo
+
+Dar o próximo passo em **CD (Entrega Contínua)**: publicar automaticamente o dashboard interativo do **Allure Report** em uma URL pública do **GitHub Pages**, acessível com um clique no navegador.
+
+### 🔧 Passo 1: Configurar Permissões no GitHub (Obrigatório!)
+
+Antes de rodar o workflow, faça estes 2 ajustes no seu repositório:
+
+1. Vá em **Settings > Actions > General** → em _Workflow permissions_, marque **`Read and write permissions`** e clique em **Save**.
+2. Após a primeira execução do workflow que cria a branch `gh-pages`, vá em **Settings > Pages** → em _Build and deployment > Branch_, selecione **`gh-pages`** (`/ (root)`) e clique em **Save**.
+
+### 💻 Passo 2: Adicionar `permissions` e Deploy no `ci-cypress.yml`
+
+No topo do job `testes-cypress`, adicione `permissions: contents: write`. Ao final dos steps, adicione o deploy para o GitHub Pages:
+
+```yaml
+jobs:
+  testes-cypress:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      # ... (passos anteriores de checkout, node, cache, npm ci, cy:run e allure:generate)
+
+      - name: Publicar Allure Report no GitHub Pages
+        if: always() && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./allure-report
+```
+
+> **URL final do seu relatório:**  
+> `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
+
+### 🛠️ Atividades Práticas
+
+1. Ativar **`Read and write permissions`** em _Settings > Actions > General_.
+2. Adicionar `permissions: contents: write` e o step `peaceiris/actions-gh-pages@v4`.
+3. Fazer push/merge na `main` e confirmar a criação da branch `gh-pages`.
+4. Ativar o **GitHub Pages** na branch `gh-pages` e abrir a URL pública do seu Allure Report!
+
+📹 **Assista à aula prática e demonstração do Módulo 5:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+
+---
+
+## 📓 Módulo 06: Quality Gates, Branch Protection Rules e Badge no `README.md`
+
+### 🎯 Objetivo
+
+Impedir que código com testes quebrados seja integrado na branch principal (`main`) usando **Branch Protection Rules (Quality Gate)** e exibir o status real do pipeline no **`README.md`** com um **Badge** dinâmico.
+
+### 🛡️ Passo 1: Configurando o Quality Gate na Branch `main`
+
+1. Acesse **Settings > Branches** no seu repositório.
+2. Clique em **`Add classic branch protection rule`** (ou em _Rules > Rulesets_, se preferir a interface nova).
+3. Em _Branch name pattern_, digite: `main`.
+4. Marque as opções:
+   - **Require a pull request before merging**;
+   - **Require status checks to pass before merging** → pesquise e selecione o nome do job (`testes-cypress`).
+5. Clique em **Create / Save changes**.
+
+A partir de agora, se alguém abrir um Pull Request e um teste falhar no GitHub Actions, o botão de **Merge** fica bloqueado automaticamente!
+
+### 🏷️ Passo 2: Adicionando o Badge de Status no `README.md`
+
+1. No GitHub, acesse a aba **Actions** e clique no workflow **`CI - Testes Cypress`**.
+2. Clique nos três pontinhos **`...`** → **`Create status badge`** → **`Copy status badge Markdown`**.
+3. Cole o código no topo do `README.md` do seu projeto, logo abaixo do título:
+
+```markdown
+![CI - Testes Cypress](https://github.com/SEU-USUARIO/NOME-DO-REPOSITORIO/actions/workflows/ci-cypress.yml/badge.svg)
+```
+
+### 🛠️ Atividades Práticas
+
+1. Ativar a regra de proteção da branch `main` exigindo o check `testes-cypress`.
+2. _(Teste real)_ Abrir um Pull Request quebrando propositalmente uma validação e confirmar que o **Merge fica bloqueado**.
+3. Corrigir o teste no mesmo PR e ver o **Merge ser liberado (✅)**.
+4. Adicionar o **Badge de status** e o **link do Allure Report (GitHub Pages)** no `README.md`.
+
+📹 **Assista à aula prática e demonstração do Módulo 6:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+
+---
+
+## 📓 Módulo 07: Projeto Final — Pipeline CI/CD Completo e Entrega
+
+### 🎯 Objetivo
+
+Consolidar todo o pipeline de **CI/CD com GitHub Actions** no seu repositório (`sprint-09-cypress-api` ou `sprint-08-cypress-e2e`), documentar tudo com padrão de portfólio no `README.md` e enviar oficialmente para aprovação na **Trilha QA Academy**.
+
+### 📂 Estrutura Final do Repositório
+
+```text
+sprint-09-cypress-api/   (ou sprint-08-cypress-e2e/)
+├── .github/
+│   └── workflows/
+│       └── ci-cypress.yml        # Pipeline completo (CI, Cache, Allure, Artifacts e Pages)
+├── cypress/                      # Suíte de testes da Sprint 09 (ou Sprint 08)
+├── .gitignore
+├── cypress.config.js
+├── package.json
+└── README.md                     # Com Badge de status + link do Allure Report no GitHub Pages
+```
+
+### ✅ Checklist de Entrega Final
+
+- [ ] Workflow `ci-cypress.yml` rodando em `push`, `pull_request` e `workflow_dispatch`.
+- [ ] Cache do `npm` e do binário do Cypress configurado.
+- [ ] Geração do **Allure Report** e upload de **Artifacts** com `if: always()`.
+- [ ] **GitHub Pages** publicado e funcionando com o dashboard do Allure.
+- [ ] **Branch Protection Rule (Quality Gate)** ativa na branch `main`.
+- [ ] **`README.md` atualizado** com o **Badge de status**, resumo do pipeline, comandos de execução e link público do Allure Report.
+
+### 🚀 Como Enviar seu Projeto para Aprovação
+
+Após concluir o **Merge** do seu Pull Request na branch `main`, registre a entrega oficial do seu projeto:
+
+1. Acesse a aba **Issues** do repositório oficial da Trilha QA Academy:  
+   👉 **[Enviar Projeto na Aba Issues](https://github.com/AlexandreTI-AUT/trilha-qa-academy/issues)**
+2. Clique no botão **`New issue`**.
+3. Preencha o título seguindo o padrão:  
+   `[Entrega Sprint 10] CI/CD GitHub Actions - Seu Nome Completo`
+4. Na descrição, informe:
+   - Link do seu repositório público;
+   - Link do Pull Request mergeado na `main`;
+   - Link público do **Allure Report no GitHub Pages**;
+   - _(Opcional)_ Print do Badge verde no `README.md` ou da aba **Actions** com o pipeline concluído.
+5. Clique em **`Submit new issue`**.
+
+📹 **Assista à aula prática e demonstração do Módulo 7:**
+<br>
+_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 7)_
