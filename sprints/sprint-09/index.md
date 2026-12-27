@@ -934,7 +934,7 @@ npm run allure:open
 
 📹 **Assista à aula prática e demonstração do Módulo 6:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+[![Sprint 09 | Módulo 06: Execução Headless, Allure Report e Logs de API no Cypress 16.6.0](https://img.youtube.com/vi/y2AlZT68q4Y/maxresdefault.jpg)](https://youtu.be/y2AlZT68q4Y)
 
 ---
 
