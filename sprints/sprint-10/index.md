@@ -98,7 +98,7 @@ git push origin main
 
 📹 **Assista à aula prática e demonstração do Módulo 1:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+[![Sprint 10 | Módulo 01: Fundamentos de CI/CD e Anatomia do YAML (Hello World no GitHub Actions)](https://img.youtube.com/vi/BnnyPOWRklE/maxresdefault.jpg)](https://youtu.be/BnnyPOWRklE)
 
 ---
 
