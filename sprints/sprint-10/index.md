@@ -106,15 +106,54 @@ git push origin main
 
 ### 🎯 Objetivo
 
-Substituir a execução manual local pela execução automática da suíte Cypress em um runner Linux na nuvem a cada `push` e `pull_request` direcionado à branch `main`.
+Sair do _Hello World_ e colocar a sua suíte **Cypress** para rodar **automaticamente na nuvem** em um runner Linux (`ubuntu-latest`) sempre que houver um `push` na branch `main` ou um `pull_request` direcionado a ela — garantindo feedback rápido antes que qualquer código chegue em produção.
 
-### 💻 Passo a Passo: `ci-cypress.yml`
+---
 
-Crie o arquivo `.github/workflows/ci-cypress.yml`:
+### 🧠 Como o CI Funciona na Prática? (Visão do QA)
+
+No Módulo 01, o runner apenas exibiu uma mensagem no terminal. Agora, o **GitHub Actions** vai simular a máquina de um desenvolvedor/QA do zero toda vez que o pipeline disparar:
+
+1. **Liga uma máquina Linux limpa** na nuvem (`ubuntu-latest`) — sem nada instalado do seu projeto.
+2. **Baixa o seu código** do GitHub para dentro dessa máquina (`actions/checkout`).
+3. **Instala o Node.js** na versão definida (`actions/setup-node`).
+4. **Instala as dependências** (`node_modules` e o binário do Cypress) usando `npm ci`.
+5. **Executa os testes em modo Headless** (`npm run cy:run`) — sem abrir interface gráfica.
+6. **Informa o resultado:** verde (**✅**) se todos os testes passaram ou vermelho (**❌**) se algum falhou.
+
+---
+
+### 🔀 `push` vs. `pull_request`: Por que usamos os dois?
+
+| Gatilho                     | Quando dispara?                                                             | Papel no dia a dia do time                                                                          |
+| :-------------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| **`push` (`main`)**         | Quando o código é enviado ou mergeado diretamente na branch `main`.         | Garante que a branch principal continue saudável após cada entrega.                                 |
+| **`pull_request` (`main`)** | Quando alguém abre ou atualiza um PR querendo mesclar uma branch na `main`. | **Feedback antecipado:** testa as alterações _antes_ do merge, evitando quebrar o código principal. |
+
+---
+
+### 💻 Passo a Passo: Criando o `ci-cypress.yml`
+
+#### 1. Pré-requisito no `package.json`
+
+Antes de criar o workflow, confira se o seu `package.json` possui o script `cy:run` para rodar o Cypress em modo headless (e se o arquivo `package-lock.json` está versionado no Git):
+
+```json
+"scripts": {
+  "cy:open": "cypress open",
+  "cy:run": "cypress run"
+}
+```
+
+#### 2. Crie o arquivo `.github/workflows/ci-cypress.yml`
+
+Na mesma pasta `.github/workflows/` criada no Módulo 01, adicione o arquivo `ci-cypress.yml` com o conteúdo abaixo:
 
 ```yaml
+# Nome exibido na aba "Actions" do GitHub
 name: CI - Testes Cypress
 
+# Gatilhos que disparam a execução automática
 on:
   push:
     branches:
@@ -124,34 +163,69 @@ on:
       - main
 
 jobs:
+  # Identificador do job (usaremos este nome no Quality Gate do Módulo 06)
   testes-cypress:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Baixa o código do repositório para o runner
       - name: Baixar o código do repositório
         uses: actions/checkout@v4
 
+      # 2. Configura o ambiente Node.js na máquina virtual
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
+      # 3. Instala exatamente as versões do package-lock.json
       - name: Instalar dependências (build reproduzível)
         run: npm ci
 
+      # 4. Executa a suíte Cypress sem interface gráfica
       - name: Executar testes Cypress em modo Headless
         run: npm run cy:run
 ```
 
-> **Por que `npm ci` e não `npm install`?**  
-> O `npm ci` instala exatamente as versões travadas no `package-lock.json`, garantindo que o ambiente na nuvem seja idêntico e mais rápido.
+---
 
-### 🛠️ Atividades Práticas
+### 🔍 Entendendo Cada Bloco do Workflow
 
-1. Criar o arquivo `.github/workflows/ci-cypress.yml`.
-2. Garantir que o script `"cy:run": "cypress run"` existe no `package.json`.
-3. Enviar o arquivo via **nova branch + Pull Request** para ver o CI rodar automaticamente no PR.
-4. Confirmar todos os testes passando na aba **Actions**.
+- **`uses: actions/checkout@v4`**  
+  Sem este step, o runner Linux começa completamente vazio. Essa Action oficial do GitHub clona o seu repositório para que os próximos passos enxerguem seus testes, `package.json` e `cypress.config.js`.
+- **`uses: actions/setup-node@v4` com `node-version: 20`**  
+  Garante que o runner use uma versão LTS previsível do Node.js, evitando diferenças entre a sua máquina local e a nuvem.
+- **`run: npm ci`** _(em vez de `npm install`)_  
+  O `npm ci` (_Clean Install_) lê diretamente o `package-lock.json`: ele instala exatamente as mesmas versões de dependências usadas no seu projeto, apaga qualquer `node_modules` anterior e costuma ser mais rápido e seguro em ambientes de CI/CD.
+- **`run: npm run cy:run`**  
+  Dispara o Cypress em modo _headless_ no Linux. Na **Sprint 09 (API)** ou na **Sprint 08 (Web)**, o mesmo comando funciona porque lê a configuração do seu `package.json`.
+
+---
+
+### ⚠️ Erros Comuns (e Como Resolver Rápido)
+
+| Erro no log do GitHub Actions                    | Causa mais comum                                                                | Como resolver                                                                     |
+| :----------------------------------------------- | :------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
+| **`npm ci` falhou: _package-lock.json_ ausente** | O `package-lock.json` não foi enviado para o GitHub.                            | Rode `npm install` localmente, adicione o `package-lock.json` no Git e faça push. |
+| **`Missing script: "cy:run"`**                   | O script não existe ou está com outro nome no `package.json`.                   | Adicione `"cy:run": "cypress run"` dentro de `"scripts"` no `package.json`.       |
+| **Testes passam local, mas falham na nuvem**     | Variável local, dado fixo ou dependência de arquivo ignorado pelo `.gitignore`. | Confira se a massa é dinâmica (Faker) e se todas as fixtures foram commitadas.    |
+
+---
+
+### 🛠️ Atividades Práticas (Checklist do Módulo 02)
+
+1. Confirmar que `"cy:run": "cypress run"` está no `package.json` e que o `package-lock.json` está versionado no repositório.
+2. Criar o arquivo `.github/workflows/ci-cypress.yml` respeitando a indentação de **2 espaços**.
+3. **Praticar o fluxo real de Git** — crie uma nova branch para enviar o workflow:
+   ```bash
+   git switch -c ci/primeiro-workflow-cypress
+   git add .github/workflows/ci-cypress.yml
+   git commit -m "ci: adiciona workflow inicial para testes cypress no github actions"
+   git push -u origin ci/primeiro-workflow-cypress
+   ```
+4. Abrir um **Pull Request** dessa branch para a `main` no GitHub.
+5. Observar o check **`CI - Testes Cypress / testes-cypress`** rodando automaticamente dentro do próprio PR e confirmar o resultado **verde (✅)**.
+6. Fazer o **Merge** do PR na `main` e verificar na aba **Actions** que o workflow também disparou pelo gatilho `push`.
 
 📹 **Assista à aula prática e demonstração do Módulo 2:**
 <br>
