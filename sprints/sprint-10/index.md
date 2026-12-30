@@ -145,6 +145,19 @@ Antes de criar o workflow, confira se o seu `package.json` possui o script `cy:r
 }
 ```
 
+### 💻 Passo a Passo: Criando o `ci-cypress.yml`
+
+#### 1. Pré-requisito no `package.json`
+
+Antes de criar o workflow, confira se o seu `package.json` possui o script `cy:run` para rodar o Cypress em modo headless (e se o arquivo `package-lock.json` está versionado no Git):
+
+```json
+"scripts": {
+  "cy:open": "cypress open",
+  "cy:run": "cypress run"
+}
+```
+
 #### 2. Crie o arquivo `.github/workflows/ci-cypress.yml`
 
 Na mesma pasta `.github/workflows/` criada no Módulo 01, adicione o arquivo `ci-cypress.yml` com o conteúdo abaixo:
@@ -170,13 +183,13 @@ jobs:
     steps:
       # 1. Baixa o código do repositório para o runner
       - name: Baixar o código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Configura o ambiente Node.js na máquina virtual
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24 # ou 'lts/*'
 
       # 3. Instala exatamente as versões do package-lock.json
       - name: Instalar dependências (build reproduzível)
@@ -229,7 +242,7 @@ jobs:
 
 📹 **Assista à aula prática e demonstração do Módulo 2:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+[![Sprint 10 | Módulo 02: Primeiro Workflow de Testes Cypress na Nuvem (GitHub Actions CI)](https://img.youtube.com/vi/t9NGfwjQiqo/maxresdefault.jpg)](https://youtu.be/t9NGfwjQiqo)
 
 ---
 
