@@ -250,13 +250,43 @@ jobs:
 
 ### 🎯 Objetivo
 
-Tornar o pipeline mais **rápido** e **flexível**, adicionando execução manual (`workflow_dispatch`), variáveis de ambiente (`env`) e **cache** das dependências e do binário do Cypress.
+Tornar o pipeline de CI mais **rápido**, **flexível** e próximo da realidade de mercado: você vai aprender a disparar os testes manualmente pelo navegador (`workflow_dispatch`), centralizar configurações com variáveis de ambiente (`env`), diferenciar **Variáveis** de **Secrets** e acelerar drasticamente o tempo de execução usando **cache** do `npm` e do binário do Cypress.
 
-### 💻 Atualizando `ci-cypress.yml`
+---
+
+### 🧠 Por que otimizar o pipeline? (Visão do QA)
+
+No Módulo 02, toda vez que o pipeline rodava, o runner Linux precisava **baixar todas as dependências e o binário do Cypress do zero** — o que consome tempo e minutos de execução na nuvem.
+
+Neste módulo, resolvemos três dores reais de quem trabalha com CI/CD no dia a dia:
+
+| Recurso                           | Qual problema resolve?                                                   | Benefício prático para o QA                                                                                 |
+| :-------------------------------- | :----------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **`workflow_dispatch`**           | Ter que fazer um commit vazio só para reexecutar os testes.              | Permite disparar a suíte com 1 clique na aba **Actions** (ótimo para _smoke tests_ e retestes pós-deploy).  |
+| **`env` (Variáveis de Ambiente)** | URLs e parâmetros fixos espalhados pelo código.                          | Facilita rodar a mesma suíte em múltiplos ambientes (`dev`, `qa`, `homolog`, `prod`) sem alterar os testes. |
+| **Cache (`npm` + Cypress)**       | Reinstalar `node_modules` e baixar o binário do Cypress a cada execução. | **Reduz o tempo do pipeline** na segunda execução em diante, economizando minutos do GitHub Actions.        |
+
+---
+
+### 🔐 `env` vs. `Variables` vs. `Secrets`: Qual a diferença?
+
+No mercado, saber **onde** guardar cada informação é obrigatório em entrevistas e no dia a dia:
+
+- **`env:` direto no YAML** — Valores públicos e não sensíveis que fazem sentido versionar no Git (ex.: `CYPRESS_BASE_URL`, timeouts ou flags de execução).
+- **Variables (`Settings > Secrets and variables > Actions > Variables`)** — Valores não sensíveis que variam por ambiente ou que você quer editar sem fazer commit. Acessados via `${{ vars.NOME_DA_VARIAVEL }}`.
+- **Secrets (`Settings > Secrets and variables > Actions > Secrets`)** — Dados **sensíveis** (tokens, senhas, chaves de API). **Nunca** devem ficar escritos no YAML nem no código! Eles ficam criptografados no GitHub e são acessados via `${{ secrets.NOME_DO_SECRET }}`.
+
+---
+
+### 💻 Passo a Passo: Atualizando o `.github/workflows/ci-cypress.yml`
+
+Substitua o conteúdo do seu arquivo `.github/workflows/ci-cypress.yml` pela versão otimizada abaixo:
 
 ```yaml
+# Nome exibido na aba "Actions" do GitHub
 name: CI - Testes Cypress
 
+# Gatilhos de execução (automáticos + manual)
 on:
   push:
     branches:
@@ -264,25 +294,31 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch: # Permite disparar a suíte manualmente pela aba Actions
+  workflow_dispatch: # Habilita o botão "Run workflow" na aba Actions
 
+# Variáveis de ambiente globais do workflow
 env:
-  CYPRESS_BASE_URL: [https://serverest.dev](https://serverest.dev) # Para Sprint 08 Web, troque para [https://www.saucedemo.com](https://www.saucedemo.com)
+  # Para Sprint 09 (API) use [https://serverest.dev](https://serverest.dev)
+  # Para Sprint 08 (Web) troque para [https://front.serverest.dev](https://front.serverest.dev) (ou [https://www.saucedemo.com](https://www.saucedemo.com))
+  CYPRESS_BASE_URL: [https://serverest.dev](https://serverest.dev)
 
 jobs:
   testes-cypress:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Baixa o código do repositório para o runner
       - name: Baixar o código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
+      # 2. Configura Node.js + cache automático do npm
       - name: Configurar Node.js com cache do npm
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24 # ou 'lts/*'
           cache: 'npm'
 
+      # 3. Salva e restaura o binário do Cypress entre execuções
       - name: Cache do binário do Cypress
         uses: actions/cache@v4
         with:
@@ -291,20 +327,62 @@ jobs:
           restore-keys: |
             cypress-${{ runner.os }}-
 
-      - name: Instalar dependências
+      # 4. Instala as dependências (muito mais rápido com cache ativo)
+      - name: Instalar dependências (build reproduzível)
         run: npm ci
 
+      # 5. Executa a suíte Cypress em modo Headless
       - name: Executar testes Cypress em modo Headless
         run: npm run cy:run
 ```
 
-> **Sobre Secrets:** no mercado, dados sensíveis (tokens, senhas e chaves de API) **nunca** ficam escritos no YAML — eles são guardados em **Settings > Secrets and variables > Actions** e acessados via `${{ secrets.NOME_DO_SECRET }}`.
+---
 
-### 🛠️ Atividades Práticas
+### 🔍 Entendendo Cada Novidade no YAML
 
-1. Adicionar `workflow_dispatch`, `env` e `actions/cache@v4` ao workflow.
-2. Executar o pipeline **duas vezes** e comparar o tempo de instalação na segunda execução (com cache ativo).
-3. Testar o disparo manual pela aba **Actions > Run workflow**.
+- **`workflow_dispatch:`**  
+  Ao adicionar esse gatilho sob `on:`, o GitHub libera o botão **`Run workflow`** na aba **Actions**. Você pode escolher a branch e rodar os testes manualmente quando quiser.
+- **`CYPRESS_BASE_URL` dentro de `env:`**  
+  O Cypress reconhece automaticamente qualquer variável de ambiente que comece com o prefixo **`CYPRESS_`**. Assim, `CYPRESS_BASE_URL` sobrescreve o `baseUrl` do seu `cypress.config.js` sem você precisar mexer no código dos testes!
+- **`cache: 'npm'` no `setup-node@v7`**  
+  Faz o cache automático dos pacotes baixados pelo `npm`, deixando o passo `npm ci` muito mais rápido a partir da segunda execução.
+- **`actions/cache@v4` no `~/.cache/Cypress`**  
+  No Linux, o binário do Cypress fica salvo na pasta `~/.cache/Cypress`.
+  - **`key:`** gera uma chave única combinando o sistema operacional (`${{ runner.os }}`) e um hash do `package-lock.json` (`${{ hashFiles('**/package-lock.json') }}`). Se você não mudar as versões das dependências, o cache é reutilizado!
+  - **`restore-keys:`** caso o `package-lock.json` mude, o GitHub tenta restaurar o cache anterior mais recente do mesmo sistema operacional antes de baixar tudo do zero.
+
+---
+
+### ⚠️ Dica de Boas Práticas (Segurança)
+
+Se um dia o seu projeto precisar de um token ou senha no CI, passe assim no step de execução:
+
+```yaml
+- name: Executar testes Cypress em modo Headless
+  run: npm run cy:run
+  env:
+    CYPRESS_TOKEN_API: ${{ secrets.TOKEN_API }}
+```
+
+> **Regra de ouro:** antes de usar `${{ secrets.TOKEN_API }}`, cadastre o valor em **Settings > Secrets and variables > Actions > New repository secret**.
+
+---
+
+### 🛠️ Atividades Práticas (Checklist do Módulo 03)
+
+1. Atualizar o arquivo `.github/workflows/ci-cypress.yml` com `workflow_dispatch`, `env`, `cache: 'npm'` e `actions/cache@v4`.
+2. **Criar uma nova branch** para enviar a melhoria (seguindo o fluxo profissional):
+   ```bash
+   git switch -c ci/execucao-manual-env-cache
+   git add .github/workflows/ci-cypress.yml
+   git commit -m "ci: adiciona workflow_dispatch, env e cache do npm e cypress"
+   git push -u origin ci/execucao-manual-env-cache
+   ```
+3. Abrir o **Pull Request** para a `main`, aguardar o check **verde (✅)** e fazer o **Merge**.
+4. **Comparar a performance do Cache (muito legal para o portfólio!):**
+   - Na **1ª execução**, o step `Cache do binário do Cypress` vai mostrar _cache not found_ (normal — ele está salvando o cache pela primeira vez).
+   - Clique em **Actions > CI - Testes Cypress > Run workflow** para testar o **disparo manual** (`workflow_dispatch`).
+   - Na **2ª execução**, abra o log e confira a mensagem **`Cache restored from key`** e compare o tempo gasto no step de instalação!
 
 📹 **Assista à aula prática e demonstração do Módulo 3:**
 <br>
