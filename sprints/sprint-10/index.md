@@ -394,21 +394,65 @@ Se um dia o seu projeto precisar de um token ou senha no CI, passe assim no step
 
 ### 🎯 Objetivo
 
-Gerar o dashboard completo do **Allure Report** dentro do pipeline na nuvem e salvá-lo como **Artifact** para download — inclusive quando algum teste falhar!
+Gerar o dashboard interativo do **Allure Report** diretamente dentro do pipeline na nuvem e salvá-lo como **Artifact** no GitHub Actions para download e análise — **inclusive quando algum teste falhar**, garantindo que o QA sempre tenha evidências visuais e logs estruturados para investigar bugs.
 
-### ⚠️ Conceito-Chave: `if: always()`
+---
 
-Por padrão, se um teste falhar no step `npm run cy:run`, o GitHub Actions **interrompe** os próximos steps. Adicionando `if: always()`, garantimos que o relatório do Allure seja gerado e salvo **principalmente quando houver falha**, que é quando o QA mais precisa investigar os logs JSON ou screenshots!
+### 🧠 Por que salvar Evidências (Artifacts) no CI? (Visão do QA)
 
-### 💻 Adicionando Allure e Artifacts ao Workflow
+No Módulo 03, deixamos o pipeline mais rápido e flexível. Porém, quando um runner Linux termina a execução na nuvem, **tudo o que estava dentro daquela máquina virtual é destruído**.
 
-Acrescente estes steps ao final do job `testes-cypress` no `ci-cypress.yml`:
+Sem Artifacts, o QA só enxerga o texto puro do terminal. Com o **Allure Report** salvo como Artifact, o time ganha:
+
+- **Dashboard visual completo:** gráficos de status (_passed_, _failed_, _broken_), tempo de execução e histórico dos cenários.
+- **Investigação rápida de bugs:** acesso aos passos executados, logs de requisição/resposta (API) ou screenshots de erro (Web).
+- **Evidência auditável:** qualquer pessoa do time pode baixar o `allure-report.zip` direto no resumo da execução na aba **Actions**, sem precisar rodar os testes na própria máquina.
+
+---
+
+### ⚠️ Conceito-Chave: `if: always()` vs. `if: failure()` vs. padrão (`success()`)
+
+Por padrão no GitHub Actions, **se um step falhar** (como um teste quebrando no `npm run cy:run`), **todos os steps seguintes são cancelados automaticamente**.
+
+É aqui que entram as condicionais de execução nos steps:
+
+| Condicional                | Quando o step é executado?                        | Uso ideal para o QA                                                                                           |
+| :------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ |
+| **`success()`** _(padrão)_ | Apenas se **todos** os steps anteriores passaram. | Ações pós-aprovação (ex.: notificar deploy liberado).                                                         |
+| **`if: always()`**         | **Sempre**, tendo passado ou falhado.             | **Gerar e salvar o Allure Report** — principalmente quando há falha, que é quando mais precisamos investigar! |
+| **`if: failure()`**        | Apenas se algum step anterior **falhou**.         | Salvar evidências exclusivas de erro, como **`cypress/screenshots/`** ou vídeos de testes Web E2E.            |
+
+---
+
+### 💻 Passo a Passo: Adicionando Allure e Artifacts ao Workflow
+
+#### 1. Pré-requisito no `package.json`
+
+Confira se o seu `package.json` possui o script `allure:generate` configurado (herdado da **Sprint 09**):
+
+```json
+"scripts": {
+  "cy:open": "cypress open",
+  "cy:run": "cypress run",
+  "allure:generate": "allure generate allure-results --clean -o allure-report"
+}
+```
+
+#### 2. Atualize o `.github/workflows/ci-cypress.yml`
+
+Acrescente os steps de geração e upload do Artifact ao final do job `testes-cypress` (logo após o `npm run cy:run`):
 
 ```yaml
+# 5. Executa a suíte Cypress em modo Headless
+- name: Executar testes Cypress em modo Headless
+  run: npm run cy:run
+
+# 6. Gera o dashboard HTML do Allure (mesmo se algum teste falhar)
 - name: Gerar relatório Allure
   if: always()
   run: npm run allure:generate
 
+# 7. Salva o Allure Report para download na aba Actions
 - name: Salvar Allure Report como Artifact
   if: always()
   uses: actions/upload-artifact@v4
@@ -418,13 +462,60 @@ Acrescente estes steps ao final do job `testes-cypress` no `ci-cypress.yml`:
     retention-days: 7
 ```
 
-_(Opcional para quem usa a Sprint 08 Web: adicione outro step com `path: cypress/screenshots/` e `if: failure()` para salvar screenshots de erro automaticamente.)_
+#### 3. (Opcional — Sprint 08 Web E2E) Salvar Screenshots de Erro
 
-### 🛠️ Atividades Práticas
+Se você estiver rodando testes **Web E2E** (onde o Cypress tira prints automáticos da tela quando um teste falha), adicione este step logo abaixo para capturar somente quando houver erro:
 
-1. Garantir que o script `"allure:generate"` existe no `package.json`.
-2. Adicionar os steps de geração e upload do Artifact com `if: always()`.
-3. Executar o workflow, acessar o resumo da execução na aba **Actions**, baixar o arquivo **`allure-report.zip`** na seção **Artifacts** e conferir os resultados.
+```yaml
+# 8. (Opcional) Salva screenshots apenas se algum teste falhar
+- name: Salvar screenshots de falha como Artifact
+  if: failure()
+  uses: actions/upload-artifact@v4
+  with:
+    name: cypress-screenshots
+    path: cypress/screenshots/
+    retention-days: 7
+```
+
+---
+
+### 🔍 Entendendo Cada Parâmetro do `upload-artifact`
+
+- **`uses: actions/upload-artifact@v4`**  
+  Action oficial do GitHub que compacta uma pasta ou arquivo do runner Linux e disponibiliza um `.zip` para download no resumo da execução.
+- **`name: allure-report`**  
+  Nome que aparecerá na seção **Artifacts** no GitHub (o arquivo baixado será `allure-report.zip`).
+- **`path: allure-report/`**  
+  Caminho da pasta gerada pelo comando `npm run allure:generate`.
+- **`retention-days: 7`**  
+  Define por quantos dias o GitHub manterá o arquivo salvo antes de apagá-lo automaticamente — boa prática para não lotar o armazenamento gratuito da sua conta.
+
+---
+
+### ⚠️ Erros Comuns (e Como Resolver Rápido)
+
+| Erro / Comportamento no log                                      | Causa mais comum                                                     | Como resolver                                                                                                         |
+| :--------------------------------------------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| **`Missing script: "allure:generate"`**                          | O script não existe no `package.json`.                               | Adicione `"allure:generate": "allure generate allure-results --clean -o allure-report"` em `"scripts"`.               |
+| **O Artifact não aparece após falha no teste**                   | Faltou `if: always()` no step de geração **ou** no step de upload.   | Confirme que **ambos** os steps (`Gerar relatório Allure` e `Salvar Allure Report como Artifact`) têm `if: always()`. |
+| **`No files were found with the provided path: allure-report/`** | A pasta `allure-results/` não foi gerada antes do `allure:generate`. | Verifique se o plugin do Allure está ativo no `cypress.config.js` e no `cypress/support/e2e.js`.                      |
+
+---
+
+### 🛠️ Atividades Práticas (Checklist do Módulo 04)
+
+1. Confirmar que o script **`"allure:generate"`** existe no `package.json`.
+2. Atualizar o `.github/workflows/ci-cypress.yml` adicionando os steps de geração do Allure e upload do Artifact com **`if: always()`**.
+3. **Praticar o fluxo profissional de Git** em uma nova branch:
+   ```bash
+   git switch -c ci/allure-report-artifacts
+   git add .github/workflows/ci-cypress.yml
+   git commit -m "ci: adiciona geracao e upload do allure report como artifact"
+   git push -u origin ci/allure-report-artifacts
+   ```
+4. Abrir o **Pull Request** para a `main`, aguardar o check **verde (✅)** e fazer o **Merge**.
+5. Acessar o resumo da execução na aba **Actions**, descer até a seção **Artifacts**, baixar o **`allure-report.zip`**, extrair e abrir o dashboard do Allure no navegador para conferir os resultados!
+6. _(Desafio opcional de QA)_: force uma falha simples em um teste em uma branch de teste para comprovar na prática que o `if: always()` continua gerando e salvando o Artifact mesmo com o pipeline vermelho!
 
 📹 **Assista à aula prática e demonstração do Módulo 4:**
 <br>
