@@ -386,7 +386,7 @@ Se um dia o seu projeto precisar de um token ou senha no CI, passe assim no step
 
 📹 **Assista à aula prática e demonstração do Módulo 3:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 3)_
+[![Sprint 10 | Módulo 03: Execução Manual, Variáveis de Ambiente (env) e Cache no GitHub Actions](https://img.youtube.com/vi/491DFrL_kII/maxresdefault.jpg)](https://youtu.be/491DFrL_kII)
 
 ---
 
