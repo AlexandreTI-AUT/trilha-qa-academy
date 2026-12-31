@@ -650,36 +650,81 @@ Assim que o workflow finalizar com sucesso na branch `main` e criar a branch **`
 
 ### 🎯 Objetivo
 
-Impedir que código com testes quebrados seja integrado na branch principal (`main`) usando **Branch Protection Rules (Quality Gate)** e exibir o status real do pipeline no **`README.md`** com um **Badge** dinâmico.
+Impedir que código com testes quebrados seja integrado na branch principal (`main`) usando **Branch Protection Rules (Quality Gate)** e exibir o status real do pipeline diretamente no **`README.md`** com um **Badge dinâmico**.
+
+---
+
+### 🧠 Por que usar Quality Gates no CI/CD? (Visão do QA)
+
+Até o Módulo 05, construímos um pipeline completo que roda os testes, gera evidências e publica o Allure Report no GitHub Pages. Porém, **sem uma regra de proteção na `main`**, nada impede alguém de ignorar um teste vermelho e clicar no botão **Merge** mesmo assim.
+
+Ao ativar o **Quality Gate** com **Branch Protection Rules**, o próprio GitHub vira o guardião da qualidade:
+
+- **Segurança real na `main`:** se qualquer teste falhar no GitHub Actions, o botão de **Merge** é bloqueado automaticamente.
+- **Cultura Shift-Left na prática:** erros são corrigidos **antes** de entrarem na branch principal, protegendo o time e o usuário final.
+- **Credibilidade imediata no portfólio:** o **Badge dinâmico** no topo do `README.md` mostra em tempo real para recrutadores e líderes técnicos que o seu projeto está verde (`passing`) e automatizado.
+
+---
 
 ### 🛡️ Passo 1: Configurando o Quality Gate na Branch `main`
 
-1. Acesse **Settings > Branches** no seu repositório.
-2. Clique em **`Add classic branch protection rule`** (ou em _Rules > Rulesets_, se preferir a interface nova).
-3. Em _Branch name pattern_, digite: `main`.
-4. Marque as opções:
-   - **Require a pull request before merging**;
-   - **Require status checks to pass before merging** → pesquise e selecione o nome do job (`testes-cypress`).
-5. Clique em **Create / Save changes**.
+1. No seu repositório no GitHub, acesse **`Settings > Branches`**.
+2. Clique em **`Add classic branch protection rule`** _(ou acesse **`Settings > Rules > Rulesets`**, caso prefira a interface nova)_.
+3. No campo **`Branch name pattern`**, digite exatamente:
+   ```text
+   main
+   ```
+4. Marque as seguintes opções:
+   - **`Require a pull request before merging`** — impede commits e pushes diretos na `main`.
+   - **`Require status checks to pass before merging`** — no campo de busca logo abaixo, pesquise e selecione o nome do job: **`testes-cypress`**.
+5. Role até o final e clique em **`Create`** _(ou **`Save changes`**)_.
 
-A partir de agora, se alguém abrir um Pull Request e um teste falhar no GitHub Actions, o botão de **Merge** fica bloqueado automaticamente!
+> **Importante:** se o job `testes-cypress` não aparecer na busca, certifique-se de que o workflow já rodou pelo menos uma vez nos últimos dias. A partir dessa configuração, qualquer Pull Request com falha nos testes terá o **Merge bloqueado automaticamente**!
 
-### 🏷️ Passo 2: Adicionando o Badge de Status no `README.md`
+---
 
-1. No GitHub, acesse a aba **Actions** e clique no workflow **`CI - Testes Cypress`**.
-2. Clique nos três pontinhos **`...`** → **`Create status badge`** → **`Copy status badge Markdown`**.
-3. Cole o código no topo do `README.md` do seu projeto, logo abaixo do título:
+### 🏷️ Passo 2: Adicionando o Badge de Status e o Link do Allure no `README.md`
+
+1. No GitHub, acesse a aba **`Actions`** e clique no workflow **`CI - Testes Cypress`**.
+2. No canto superior direito, clique nos três pontinhos (**`...`**) → **`Create status badge`** → **`Copy status badge Markdown`**.
+3. Cole o código no topo do **`README.md`** do seu projeto, logo abaixo do título principal:
 
 ```markdown
 ![CI - Testes Cypress](https://github.com/SEU-USUARIO/NOME-DO-REPOSITORIO/actions/workflows/ci-cypress.yml/badge.svg)
 ```
 
-### 🛠️ Atividades Práticas
+4. Aproveite para deixar também o link direto do seu **Allure Report online (GitHub Pages)** logo abaixo do badge:
 
-1. Ativar a regra de proteção da branch `main` exigindo o check `testes-cypress`.
-2. _(Teste real)_ Abrir um Pull Request quebrando propositalmente uma validação e confirmar que o **Merge fica bloqueado**.
-3. Corrigir o teste no mesmo PR e ver o **Merge ser liberado (✅)**.
-4. Adicionar o **Badge de status** e o **link do Allure Report (GitHub Pages)** no `README.md`.
+```markdown
+📊 **[Acesse o Allure Report Online (GitHub Pages)](https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/)**
+```
+
+---
+
+### ⚠️ Erros Comuns (e Como Resolver Rápido)
+
+| Comportamento / Dúvida                                | Causa mais comum                                                     | Como resolver                                                                                                    |
+| :---------------------------------------------------- | :------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| **O check `testes-cypress` não aparece na busca**     | O workflow ainda não rodou recentemente na `main`.                   | Execute o workflow manualmente pela aba **Actions** (`Run workflow`) e tente buscar novamente.                   |
+| **O botão de Merge continua liberado mesmo com erro** | O administrador do repositório tem permissão de _bypass_ por padrão. | Evite forçar o merge em testes reais — ou marque a opção _Do not allow bypassing the above settings_ nas regras. |
+| **O Badge mostra `no status` ou imagem quebrada**     | O nome do arquivo `.yml` na URL não bate com o do repositório.       | Copie o Markdown diretamente em **`Actions > CI - Testes Cypress > ... > Create status badge`**.                 |
+
+---
+
+### 🛠️ Atividades Práticas (Checklist do Módulo 06)
+
+1. Ativar a regra de proteção da branch **`main`** exigindo Pull Request e o status check **`testes-cypress`**.
+2. **(Teste real de bloqueio)** Criar uma nova branch e abrir um Pull Request **quebrando propositalmente** uma validação de teste:
+   ```bash
+   git switch -c test/valida-quality-gate
+   # Altere um assertion em um arquivo .cy.js para forçar a falha
+   git add .
+   git commit -m "test: valida bloqueio do quality gate"
+   git push -u origin test/valida-quality-gate
+   ```
+   Confirme no Pull Request que o pipeline fica vermelho (❌) e o botão **Merge** fica bloqueado.
+3. **Corrigir o teste no mesmo PR**, fazer `git commit` e `git push`, e ver o check ficar verde (✅) liberando o **Merge**.
+4. Adicionar o **Badge de status** e o link público do **Allure Report (GitHub Pages)** no topo do seu **`README.md`**.
 
 📹 **Assista à aula prática e demonstração do Módulo 6:**
 <br>
