@@ -519,7 +519,7 @@ Se você estiver rodando testes **Web E2E** (onde o Cypress tira prints automát
 
 📹 **Assista à aula prática e demonstração do Módulo 4:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+[![Sprint 10 | Módulo 04: Allure Report no GitHub Actions, Artifacts e if: always() (com --single-file)](https://img.youtube.com/vi/grFaIOo4d1s/maxresdefault.jpg)](https://youtu.be/grFaIOo4d1s)
 
 ---
 
