@@ -523,33 +523,57 @@ Se você estiver rodando testes **Web E2E** (onde o Cypress tira prints automát
 
 ---
 
-## 📓 Módulo 05: Publicação Automática do Allure Report no GitHub Pages
+## 📓 Módulo 05: Publicação Automática do Allure Report no GitHub Pages (CD)
 
 ### 🎯 Objetivo
 
-Dar o próximo passo em **CD (Entrega Contínua)**: publicar automaticamente o dashboard interativo do **Allure Report** em uma URL pública do **GitHub Pages**, acessível com um clique no navegador.
+Dar o próximo passo em **CD (Entrega Contínua)**: publicar automaticamente o dashboard interativo do **Allure Report** em uma **URL pública do GitHub Pages**, acessível com um único clique no navegador — sem precisar baixar arquivos `.zip` ou subir servidor local.
+
+---
+
+### 🧠 Por que publicar o Allure Report no GitHub Pages? (Visão do QA)
+
+No Módulo 04, aprendemos a salvar o relatório como **Artifact** (`allure-report.zip`). Isso já resolve a investigação de bugs, mas exige baixar e descompactar o arquivo a cada execução.
+
+Com o **GitHub Pages**, o relatório ganha uma **URL fixa e online**, trazendo vantagens reais para o dia a dia do time:
+
+- **Acesso com 1 clique:** qualquer QA, Dev, PO ou recrutador consegue abrir o dashboard direto no navegador.
+- **Portfólio vivo:** excelente diferencial em entrevistas e no LinkedIn para demonstrar pipelines completos de CI/CD.
+- **Publicação controlada:** usando `github.ref == 'refs/heads/main'`, garantimos que apenas execuções da branch principal (`main`) atualizem o relatório publicado.
+
+---
 
 ### 🔧 Passo 1: Configurar Permissões no GitHub (Obrigatório!)
 
-Antes de rodar o workflow, faça estes 2 ajustes no seu repositório:
+Antes de rodar o workflow pela primeira vez, ajuste a permissão de escrita no seu repositório:
 
-1. Vá em **Settings > Actions > General** → em _Workflow permissions_, marque **`Read and write permissions`** e clique em **Save**.
-2. Após a primeira execução do workflow que cria a branch `gh-pages`, vá em **Settings > Pages** → em _Build and deployment > Branch_, selecione **`gh-pages`** (`/ (root)`) e clique em **Save**.
+1. No GitHub, acesse **`Settings > Actions > General`**.
+2. Role até a seção **`Workflow permissions`**.
+3. Marque a opção **`Read and write permissions`**.
+4. Clique em **`Save`**.
+
+_(O segundo ajuste — ativar o **GitHub Pages** na branch `gh-pages` — faremos logo após a primeira execução do pipeline, quando a branch for criada automaticamente!)_
+
+---
 
 ### 💻 Passo 2: Adicionar `permissions` e Deploy no `ci-cypress.yml`
 
-No topo do job `testes-cypress`, adicione `permissions: contents: write`. Ao final dos steps, adicione o deploy para o GitHub Pages:
+No seu arquivo **`.github/workflows/ci-cypress.yml`**:
+
+1. No topo do job `testes-cypress`, adicione o bloco **`permissions: contents: write`** (dá permissão para o workflow criar e atualizar a branch `gh-pages`).
+2. Ao final dos `steps` (logo após o upload do Artifact), adicione o step de publicação usando **`peaceiris/actions-gh-pages@v4`**:
 
 ```yaml
 jobs:
   testes-cypress:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # Permite criar e atualizar a branch gh-pages
 
     steps:
-      # ... (passos anteriores de checkout, node, cache, npm ci, cy:run e allure:generate)
+      # ... (passos anteriores de checkout, setup-node, cache, npm ci, cy:run, allure:generate e upload-artifact)
 
+      # 8. Publica o Allure Report no GitHub Pages (apenas na branch main)
       - name: Publicar Allure Report no GitHub Pages
         if: always() && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
@@ -558,15 +582,63 @@ jobs:
           publish_dir: ./allure-report
 ```
 
-> **URL final do seu relatório:**  
-> `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
+---
 
-### 🛠️ Atividades Práticas
+### 🔍 Entendendo Cada Linha do Novo Step
 
-1. Ativar **`Read and write permissions`** em _Settings > Actions > General_.
-2. Adicionar `permissions: contents: write` e o step `peaceiris/actions-gh-pages@v4`.
-3. Fazer push/merge na `main` e confirmar a criação da branch `gh-pages`.
-4. Ativar o **GitHub Pages** na branch `gh-pages` e abrir a URL pública do seu Allure Report!
+- **`permissions: contents: write`**  
+  Concede ao token automático do GitHub Actions (`GITHUB_TOKEN`) permissão para criar e fazer push na branch `gh-pages`.
+- **`if: always() && github.ref == 'refs/heads/main'`**  
+  Garante **duas regras ao mesmo tempo**:
+  - **`always()`:** publica o relatório mesmo se algum teste falhar (ótimo para o time ver exatamente o que quebrou!).
+  - **`github.ref == 'refs/heads/main'`:** evita que Pull Requests ou branches de teste sobrescrevam o relatório oficial da `main`.
+- **`uses: peaceiris/actions-gh-pages@v4`**  
+  Action consolidada da comunidade que pega os arquivos de uma pasta e publica em uma branch separada (`gh-pages`).
+- **`github_token: ${{ secrets.GITHUB_TOKEN }}`**  
+  Token temporário criado automaticamente pelo próprio GitHub — **você não precisa criar nenhum Secret manual**!
+- **`publish_dir: ./allure-report`**  
+  Pasta que contém o dashboard HTML gerado pelo `npm run allure:generate`.
+
+---
+
+### 🌐 Passo 3: Ativar o GitHub Pages (Após a 1ª Execução na `main`)
+
+Assim que o workflow finalizar com sucesso na branch `main` e criar a branch **`gh-pages`**:
+
+1. Vá em **`Settings > Pages`**.
+2. Em **`Build and deployment > Branch`**, selecione **`gh-pages`** e deixe a pasta como **`/ (root)`**.
+3. Clique em **`Save`**.
+4. Aguarde cerca de 1 a 2 minutos e acesse a **URL pública do seu relatório**:
+   ```text
+   [https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/](https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/)
+   ```
+   _(Exemplo neste projeto: `https://alexandreti-aut.github.io/sprint10-qa-ci/`)_
+
+---
+
+### ⚠️ Erros Comuns (e Como Resolver Rápido)
+
+| Erro / Comportamento no log                                 | Causa mais comum                                                  | Como resolver                                                                                                            |
+| :---------------------------------------------------------- | :---------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| **`Permission to ... denied to github-actions[bot]` (403)** | Faltou liberar permissão de escrita no repositório ou no YAML.    | Confirme **`Read and write permissions`** em `Settings > Actions > General` **e** `permissions: contents: write` no job. |
+| **A branch `gh-pages` não aparece em `Settings > Pages`**   | O workflow ainda rodou apenas em um Pull Request (não na `main`). | Faça o **Merge na `main`**, pois a condição `github.ref == 'refs/heads/main'` bloqueia o deploy em outras branches.      |
+| **Erro `404` ao abrir a URL do GitHub Pages**               | A branch `gh-pages` ainda está sendo publicada pelo GitHub.       | Aguarde 1–2 minutos e verifique o status do deploy na aba **Actions** (`pages build and deployment`).                    |
+
+---
+
+### 🛠️ Atividades Práticas (Checklist do Módulo 05)
+
+1. Ativar **`Read and write permissions`** em **`Settings > Actions > General`**.
+2. Adicionar **`permissions: contents: write`** e o step **`peaceiris/actions-gh-pages@v4`** (com `github_token: ${{ secrets.GITHUB_TOKEN }}`) no `.github/workflows/ci-cypress.yml`.
+3. **Praticar o fluxo profissional de Git** em uma nova branch:
+   ```bash
+   git switch -c ci/deploy-allure-github-pages
+   git add .github/workflows/ci-cypress.yml
+   git commit -m "ci: publica allure report automaticamente no github pages"
+   git push -u origin ci/deploy-allure-github-pages
+   ```
+4. Abrir o **Pull Request** para a `main`, aguardar o workflow passar, fazer o **Merge na `main`** e confirmar que a nova execução criou a branch **`gh-pages`**.
+5. Ativar o **GitHub Pages** em **`Settings > Pages`** apontando para **`gh-pages` (`/ (root)`)** e abrir a URL pública do seu **Allure Report** no navegador!
 
 📹 **Assista à aula prática e demonstração do Módulo 5:**
 <br>
