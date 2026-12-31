@@ -642,7 +642,7 @@ Assim que o workflow finalizar com sucesso na branch `main` e criar a branch **`
 
 📹 **Assista à aula prática e demonstração do Módulo 5:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+[![Sprint 10 | Módulo 05: Publicando o Allure Report no GitHub Pages Automaticamente (CD)](https://img.youtube.com/vi/SoFJ1v3B2rc/maxresdefault.jpg)](https://youtu.be/SoFJ1v3B2rc)
 
 ---
 
