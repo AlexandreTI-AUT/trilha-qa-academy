@@ -666,18 +666,24 @@ Ao ativar o **Quality Gate** com **Branch Protection Rules**, o próprio GitHub 
 
 ---
 
-### 🛡️ Passo 1: Configurando o Quality Gate na Branch `main`
+### 🛡️ Passo 1: Configurando o Quality Gate na Branch `main` (Branch Rulesets)
 
-1. No seu repositório no GitHub, acesse **`Settings > Branches`**.
-2. Clique em **`Add classic branch protection rule`** _(ou acesse **`Settings > Rules > Rulesets`**, caso prefira a interface nova)_.
-3. No campo **`Branch name pattern`**, digite exatamente:
-   ```text
-   main
-   ```
-4. Marque as seguintes opções:
-   - **`Require a pull request before merging`** — impede commits e pushes diretos na `main`.
-   - **`Require status checks to pass before merging`** — no campo de busca logo abaixo, pesquise e selecione o nome do job: **`testes-cypress`**.
-5. Role até o final e clique em **`Create`** _(ou **`Save changes`**)_.
+1. No seu repositório no GitHub, acesse **`Settings > Rules > Rulesets`**.
+2. Clique em **`New ruleset`** → **`New branch ruleset`**.
+3. Configure a identificação e a ativação da regra:
+   - **`Ruleset Name`:** digite **`main`** _(ou `Proteger branch main`)_.
+   - **`Enforcement status`:** mude para **`Active`** _(se ficar em `Disabled`, a regra não vale)_.
+   - **`Bypass list`:** deixe **vazia** _(assim até o dono do repositório vê o botão de **Merge bloqueado** na prática)_.
+4. Em **`Target branches`**, clique em **`Add target`** → **`Include default branch`** _(ou **`Include by pattern`** e digite `main`)_.
+5. Na seção **`Rules`**, marque as opções essenciais de um Quality Gate de QA:
+   - **Branch lifecycle:**
+     - ☑️ **`Restrict deletions`** — impede que alguém apague a branch `main`.
+     - ☑️ **`Block force pushes`** — impede que alguém reescreva o histórico da `main`.
+   - **Peer review:**
+     - ☑️ **`Require a pull request before merging`** — impede commits e pushes diretos na `main`. _(Em **`Required approvals`**, pode deixar **`0`** se estiver praticando sozinho, para conseguir dar Merge sem precisar de outra conta aprovando.)_
+   - **Automated verification:**
+     - ☑️ **`Require status checks to pass`** — clique em **`+ Add checks`**, pesquise e selecione o nome do job: **`testes-cypress`**.
+6. Role até o final e clique em **`Create`** _(ou **`Save changes`**)_.
 
 > **Importante:** se o job `testes-cypress` não aparecer na busca, certifique-se de que o workflow já rodou pelo menos uma vez nos últimos dias. A partir dessa configuração, qualquer Pull Request com falha nos testes terá o **Merge bloqueado automaticamente**!
 
@@ -728,7 +734,7 @@ Ao ativar o **Quality Gate** com **Branch Protection Rules**, o próprio GitHub 
 
 📹 **Assista à aula prática e demonstração do Módulo 6:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 6)_
+[![Sprint 10 | Módulo 06: Quality Gates, Branch Rulesets e Badge no README.md (Merge Bloqueado na Prática)](https://img.youtube.com/vi/pbYBQ1ZZ6TY/maxresdefault.jpg)](https://youtu.be/pbYBQ1ZZ6TY)
 
 ---
 
