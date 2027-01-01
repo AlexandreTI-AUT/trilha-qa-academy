@@ -756,6 +756,12 @@ No mercado de Quality Assurance, muitos candidatos colocam no GitHub apenas test
 
 ---
 
+📹 **Assista à aula de apresentação do Projeto Final (Módulo 7):**
+<br>
+[![Sprint 10 | Módulo 07: Projeto Final — Pipeline CI/CD Completo no GitHub Actions e Entrega de Portfólio](https://img.youtube.com/vi/1lQPVveuMoQ/maxresdefault.jpg)](https://youtu.be/1lQPVveuMoQ)
+
+---
+
 ### 📂 Estrutura Final do Repositório
 
 Escolha o seu projeto da **Sprint 08** (E2E Web) ou da **Sprint 09** (API) e garanta que ele siga esta organização:
