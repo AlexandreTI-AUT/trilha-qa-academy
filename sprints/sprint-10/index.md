@@ -742,9 +742,23 @@ Ao ativar o **Quality Gate** com **Branch Protection Rules**, o próprio GitHub 
 
 ### 🎯 Objetivo
 
-Consolidar todo o pipeline de **CI/CD com GitHub Actions** no seu repositório (`sprint-09-cypress-api` ou `sprint-08-cypress-e2e`), documentar tudo com padrão de portfólio no `README.md` e enviar oficialmente para aprovação na **Trilha QA Academy**.
+Aplicar na prática tudo o que você aprendeu ao longo da **Sprint 10** em um dos seus projetos reais (**`sprint-08-cypress-e2e`** ou **`sprint-09-cypress-api`**), consolidando um pipeline completo de CI/CD com GitHub Actions, documentando com padrão profissional no **`README.md`** e realizando a entrega oficial na **Trilha QA Academy**.
+
+---
+
+### 💼 Por que este projeto é um diferencial real no seu portfólio?
+
+No mercado de Quality Assurance, muitos candidatos colocam no GitHub apenas testes que _"rodam na própria máquina"_. Quando um recrutador, Tech Lead ou entrevistador abre um repositório com este nível de entrega, ele enxerga imediatamente maturidade técnica e visão de engenharia:
+
+- **Prova prática de ponta a ponta:** você não só escreve testes em Cypress — você automatiza a execução na nuvem, gerencia evidências com Allure, publica relatórios online e protege a branch principal com Quality Gates.
+- **Evidência visual com 1 clique:** o **Badge verde (`passing`)** no topo do `README.md` e o link público do **Allure Report no GitHub Pages** permitem que qualquer avaliador valide seu trabalho sem precisar clonar o repositório ou instalar nada.
+- **Repertório direto para entrevistas:** você ganha casos reais para contar no dia a dia — como configurou cache para acelerar o pipeline, por que usou `--single-file` e `if: always()`, como travou o botão de Merge com Branch Rulesets e como seguiu o fluxo de Pull Request antes da `main`.
+
+---
 
 ### 📂 Estrutura Final do Repositório
+
+Escolha o seu projeto da **Sprint 08** (E2E Web) ou da **Sprint 09** (API) e garanta que ele siga esta organização:
 
 ```text
 sprint-09-cypress-api/   (ou sprint-08-cypress-e2e/)
@@ -754,35 +768,43 @@ sprint-09-cypress-api/   (ou sprint-08-cypress-e2e/)
 ├── cypress/                      # Suíte de testes da Sprint 09 (ou Sprint 08)
 ├── .gitignore
 ├── cypress.config.js
-├── package.json
+├── package.json                  # Com script allure:generate usando --single-file
 └── README.md                     # Com Badge de status + link do Allure Report no GitHub Pages
 ```
 
+> **Dica de ouro:** se você escolheu o projeto **`sprint-08-cypress-e2e`**, aproveite para deixar ativo no `ci-cypress.yml` o step opcional de upload das **screenshots de falha** (`cypress/screenshots/`) com `if: failure()`.
+
+---
+
 ### ✅ Checklist de Entrega Final
 
-- [ ] Workflow `ci-cypress.yml` rodando em `push`, `pull_request` e `workflow_dispatch`.
-- [ ] Cache do `npm` e do binário do Cypress configurado.
-- [ ] Geração do **Allure Report** e upload de **Artifacts** com `if: always()`.
-- [ ] **GitHub Pages** publicado e funcionando com o dashboard do Allure.
-- [ ] **Branch Protection Rule (Quality Gate)** ativa na branch `main`.
-- [ ] **`README.md` atualizado** com o **Badge de status**, resumo do pipeline, comandos de execução e link público do Allure Report.
+Antes de registrar sua entrega, confira cada item abaixo no seu repositório:
+
+- [ ] **Pipeline completo (`ci-cypress.yml`):** rodando em `push`, `pull_request` e `workflow_dispatch`.
+- [ ] **Performance e estabilidade:** cache do `npm` e do binário do Cypress configurados com `npm ci`.
+- [ ] **Evidências garantidas:** geração do Allure Report (`--single-file`) e upload de **Artifacts** com `if: always()`.
+- [ ] **Publicação contínua (CD):** GitHub Pages ativado na branch `gh-pages` exibindo o dashboard do Allure online.
+- [ ] **Quality Gate ativo:** **Branch Ruleset** configurado na branch `main` exigindo Pull Request e o status check `testes-cypress`.
+- [ ] **Documentação de portfólio (`README.md`):** atualizada com o **Badge dinâmico**, resumo do pipeline, comandos de execução e o **link público do Allure Report**.
+
+---
 
 ### 🚀 Como Enviar seu Projeto para Aprovação
 
 Após concluir o **Merge** do seu Pull Request na branch `main`, registre a entrega oficial do seu projeto:
 
-1. Acesse a aba **Issues** do repositório oficial da Trilha QA Academy:  
+1. Acesse a aba **Issues** do repositório oficial da Trilha QA Academy:
    👉 **[Enviar Projeto na Aba Issues](https://github.com/AlexandreTI-AUT/trilha-qa-academy/issues)**
 2. Clique no botão **`New issue`**.
-3. Preencha o título seguindo o padrão:  
-   `[Entrega Sprint 10] CI/CD GitHub Actions - Seu Nome Completo`
-4. Na descrição, informe:
-   - Link do seu repositório público;
-   - Link do Pull Request mergeado na `main`;
-   - Link público do **Allure Report no GitHub Pages**;
-   - _(Opcional)_ Print do Badge verde no `README.md` ou da aba **Actions** com o pipeline concluído.
+3. Preencha o título seguindo exatamente o padrão:
+   ```text
+   [Entrega Sprint 10] CI/CD GitHub Actions - Seu Nome Completo
+   ```
+4. Na descrição da Issue, informe:
+   - **Link do seu repositório público** (`sprint-08-cypress-e2e` ou `sprint-09-cypress-api`);
+   - **Link do Pull Request mergeado na `main`**;
+   - **Link público do Allure Report no GitHub Pages**;
+   - _(Opcional)_ **Print do Badge verde no `README.md`** ou da aba **Actions** com o pipeline concluído.
 5. Clique em **`Submit new issue`**.
 
-📹 **Assista à aula prática e demonstração do Módulo 7:**
-<br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 7)_
+---
