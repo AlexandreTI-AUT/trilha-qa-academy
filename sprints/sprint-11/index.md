@@ -230,7 +230,7 @@ Use o contrato abaixo do endpoint **`POST /produtos`** da API **ServeRest**:
 
 📹 **Assista à aula do Módulo 4:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 4)_
+[![Sprint 11 | Módulo 04: Massa de Dados e Testes de API com IA — ChatGPT vs. Gemini](https://img.youtube.com/vi/-ZsTA8mIqww/maxresdefault.jpg)](https://youtu.be/-ZsTA8mIqww)
 
 ---
 
