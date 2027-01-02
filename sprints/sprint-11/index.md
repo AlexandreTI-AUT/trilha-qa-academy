@@ -67,7 +67,7 @@ Para sair de respostas genéricas, estruture seus prompts com 5 blocos:
 
 📹 **Assista à aula do Módulo 1:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 1)_
+[![Sprint 11 | Módulo 01: IA Generativa para QA — Fórmula P.C.T.R.F. na Prática (ChatGPT vs. Gemini)](https://img.youtube.com/vi/0K2hoPJ6Eds/maxresdefault.jpg)](https://youtu.be/0K2hoPJ6Eds)
 
 ---
 
