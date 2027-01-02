@@ -290,7 +290,7 @@ Explique a causa mais provável em linguagem simples e sugira 2 formas de corrig
 
 📹 **Assista à aula do Módulo 5:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 5)_
+[![Sprint 11 | Módulo 05: IA na Automação com Cypress — Code Review, Refatoração e Log de Erro (ChatGPT vs. Gemini)](https://img.youtube.com/vi/HKN1Itrky68/maxresdefault.jpg)](https://youtu.be/HKN1Itrky68)
 
 ---
 
