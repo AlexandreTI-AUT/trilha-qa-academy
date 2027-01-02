@@ -171,7 +171,7 @@ Use os critérios de aceite abaixo da funcionalidade **Cadastro de Usuário (Ser
 
 📹 **Assista à aula do Módulo 3:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 3)_
+[![Sprint 11 | Módulo 03: Geração de Cenários BDD (Gherkin) com IA — ChatGPT vs. Gemini](https://img.youtube.com/vi/8IzNpTxCm20/maxresdefault.jpg)](https://youtu.be/8IzNpTxCm20)
 
 ---
 
