@@ -115,7 +115,7 @@ Use a **User Story fictícia abaixo** (ela tem lacunas propositais de negócio e
 
 📹 **Assista à aula do Módulo 2:**
 <br>
-_(Espaço reservado para inserção do vídeo e thumbnail do Módulo 2)_
+[![Sprint 11 | Módulo 02: IA no Refinamento de Requisitos e Riscos — Shift-Left (ChatGPT vs. Gemini)](https://img.youtube.com/vi/UlIOz1elPPs/maxresdefault.jpg)](https://youtu.be/UlIOz1elPPs)
 
 ---
 
